@@ -1,0 +1,120 @@
+body {
+    margin: 0;
+    height: 100vh;
+    background: linear-gradient(#0f2027, #203a43, #2c5364); /* tạo nền gradient từ màu tối đến sáng */
+    color: white;
+    text-align: center;
+    font-family: Arial;
+    overflow: hidden;
+}
+
+h1 {
+    margin-top: 20px;
+}
+
+/* ===== CÂY THÔNG ===== */
+.tree-wrapper {
+    position: relative;
+    margin-top: 40px;
+    display: inline-block;
+}
+
+.star {
+    position: absolute;
+    top: -35px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 30px;
+    color: gold;
+    animation: glow 1.5s infinite alternate;
+}
+
+@keyframes glow {
+    from { text-shadow: 0 0 5px gold; }
+    to { text-shadow: 0 0 20px gold; }
+}
+
+.tree {
+    font-size: 150px;
+    cursor: pointer;
+    filter: drop-shadow(0 0 25px rgba(0,255,200,0.6));
+    transition: transform 0.3s ease, text-shadow 0.3s ease;
+}
+
+.tree:hover {
+    transform: scale(1.1) rotate(-2deg);
+    text-shadow: 0 0 25px #00ffcc;
+}
+
+.tree.clicked {
+    animation: shake 0.4s;
+}
+
+@keyframes shake {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+    75% { transform: rotate(-5deg); }
+    100% { transform: rotate(0deg); }
+}
+
+/* ===== ĐÈN ===== */
+.lights {
+    font-size: 26px;
+    margin-top: 10px;
+    animation: blink 1s infinite alternate;
+}
+
+@keyframes blink {
+    from { opacity: 0.3; }
+    to { opacity: 1; }
+}
+
+/* ===== LỜI CHÚC ===== */
+#message {
+    display: none;
+    margin-top: 25px;
+    font-size: 22px;
+    color: #ffd700;
+    white-space: pre-line;
+    text-shadow: 0 0 10px rgba(255,215,0,0.6);
+}
+
+/* ===== TUYẾT ===== */
+.snowflake {
+    position: absolute;
+    top: -10px;
+    color: white;
+    font-size: 16px;
+    animation: fall linear infinite;
+}
+
+@keyframes fall {
+    to {
+        transform: translate(100px, 110vh);
+    }
+}
+/* ===== SANTA ===== */
+#santa {
+    position: absolute;
+    bottom: 40px;
+    right: -120px;            /* ban đầu ở ngoài màn hình */
+    font-size: 90px;
+    opacity: 0;
+    transition: right 1.2s ease, opacity 1s ease;
+    animation: wave 1s infinite;
+    pointer-events: none;
+}
+
+#santa.show {
+    right: 20px;              /* chạy vào màn hình */
+    opacity: 1;
+}
+
+@keyframes wave {
+    0%   { transform: rotate(0deg); }
+    25%  { transform: rotate(8deg); }
+    50%  { transform: rotate(0deg); }
+    75%  { transform: rotate(-8deg); }
+    100% { transform: rotate(0deg); }
+}
