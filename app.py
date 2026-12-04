@@ -1,7 +1,7 @@
 from flask import Flask, render_template_string
 import os
 
-app = Flask(__name__)
+app = Flask(__name__)  # khởi tạo app
 
 HTML = """
 <!DOCTYPE html>
@@ -13,7 +13,7 @@ HTML = """
         body {
             margin: 0;
             height: 100vh;
-            background: linear-gradient(#0f2027, #203a43, #2c5364);
+            background: linear-gradient(#0f2027, #203a43, #2c5364); /* tạo nền gradient từ màu tối đến sáng */
             color: white;
             text-align: center;
             font-family: Arial;
@@ -149,16 +149,8 @@ HTML = """
 
 
     <script>
-        const text = `To Hương Giang🐰
-        Hi bestie, Merry Christmas! 🎄
-Chúc bạn một mùa Giáng Sinh ấm áp, an lành, tràn ngập niềm vui và những khoảnh khắc hạnh phúc nhỏ bé nha.
-Mong những ngày tháng khó khăn mệt mỏi sẽ qua đi, và năm mới sẽ chào đón bạn với hy vọng, sức mạnh và nhiều điều tốt đẹp phía trước.🎁
-
-Mình rất biết ơn khi được đồng hành, chia sẻ cùng với bạn cho đến nay! Cùng tiếp tục cố gắng trong những hành trình sắp tới nha!💪
-Chúc bạn may mắn với kỳ thi học phần, hãy bình tĩnh, tin tưởng vào bản thân. Đến được đây bạn đã làm rất tốt rồi.❤️‍🔥
-
-From your partner,
-Belgium 💚`;
+        const text = 
+        ` Merry Christmas! 🎄💚`;
 
         let index = 0;
         let typing = null;
@@ -196,17 +188,17 @@ Belgium 💚`;
             setTimeout(() => snowflake.remove(), 6000);
         }
 
-        setInterval(createSnowflake, 200);
+        setInterval(createSnowflake, 200);                                                //cứ 200ms lại tạo một bông tuyết mới, tạo hiệu ứng tuyết rơi liên
     </script>
 </body>
 </html>
 """
 
-@app.route("/")
+@app.route("/")  # khi người dùng truy cập vào trang chủ, hàm home sẽ được gọi và trả về HTML đã định nghĩa ở trên
 def home():
     return render_template_string(HTML)
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # chạy sever Flask, lắng nghe trên tất cả các địa chỉ IP của máy chủ và sử dụng cổng được chỉ định trong biến môi trường PORT hoặc mặc định là 5000
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
+    app.run(host="0.0.0.0", port=port)  # cho phép các thiết bị khác trong cùng mạng có thể truy cập vào ứng dụng Flask thông qua địa chỉ IP của máy chủ và cổng đã chỉ định.
 
