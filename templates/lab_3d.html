@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Phòng thử 3D</title>
+    <style>
+        body { margin: 1rem; font-family: system-ui, sans-serif; }
+        main { max-width: 50rem; margin: 0 auto; }
+        #lab-stage { aspect-ratio: 3 / 2; }
+        #lab-canvas:not([hidden]) { display: block; width: 100%; height: 100%; }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+            }
+        }
+    </script>
+</head>
+<body>
+    <main>
+        <h1>Phòng thử 3D</h1>
+        <p><a href="{{ url_for('home') }}">Về trang Giáng sinh</a></p>
+        <p id="lab-status" role="status">Đang tải cảnh 3D…</p>
+        <div id="lab-stage">
+            <canvas id="lab-canvas" aria-label="Khối lập phương màu xanh lá" hidden></canvas>
+        </div>
+    </main>
+    <script type="module" src="{{ url_for('static', filename='lab-3d.js') }}"></script>
+</body>
+</html>
