@@ -1,20 +1,48 @@
 const canvas = document.querySelector("#lab-canvas");
 const status = document.querySelector("#lab-status");
 
-function showCube(THREE, context) {
+export function createChristmasTree(THREE) {
+    const tree = new THREE.Group();
+    const radialSegments = 10;
+    const trunkHeight = 0.8;
+    const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.20, trunkHeight, radialSegments),
+        new THREE.MeshBasicMaterial({ color: 0x8c5032 }),
+    );
+    trunk.position.y = trunkHeight / 2;
+    tree.add(trunk);
+
+    // Mỗi nón có tâm ở centerY. Các khoảng chiều cao chồng lên nhau.
+    const foliageLayers = [
+        { radius: 0.95, height: 1.15, centerY: 1.19, color: 0x156b39 },
+        { radius: 0.72, height: 1.06, centerY: 1.79, color: 0x198247 },
+        { radius: 0.49, height: 0.94, centerY: 2.34, color: 0x26a65b },
+    ];
+
+    for (const { radius, height, centerY, color } of foliageLayers) {
+        const foliage = new THREE.Mesh(
+            new THREE.ConeGeometry(radius, height, radialSegments),
+            new THREE.MeshBasicMaterial({ color }),
+        );
+        foliage.position.y = centerY;
+        tree.add(foliage);
+    }
+
+    return tree;
+}
+
+function showTree(THREE, context) {
     const stage = document.querySelector("#lab-stage");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
     const renderer = new THREE.WebGLRenderer({ canvas, context });
-    const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const material = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-    const cube = new THREE.Mesh(geometry, material);
-    scene.add(cube);
+    const tree = createChristmasTree(THREE);
+    scene.add(tree);
 
-    // Nhìn từ một góc để thấy cùng lúc nhiều mặt của khối lập phương.
-    camera.position.set(2, 1.5, 3);
-    camera.lookAt(0, 0, 0);
+    // Nhắm vào giữa cây để thấy cả tán trên cùng và phần chân thân cây.
+    camera.position.set(2.8, 2.5, 3.7);
+    camera.lookAt(0, 1.4, 0);
 
     function resizeScene() {
         const width = stage.clientWidth;
@@ -28,14 +56,14 @@ function showCube(THREE, context) {
         renderer.render(scene, camera);
     }
 
+    const rotationSpeed = 0.3;
     let previousFrameTime = null;
 
     function animate(time) {
         // Đổi thời gian giữa hai khung hình sang giây để giữ tốc độ xoay ổn định.
         const deltaSeconds = previousFrameTime === null ? 0 : (time - previousFrameTime) / 1000;
         previousFrameTime = time;
-        cube.rotation.x += 0.55 * deltaSeconds;
-        cube.rotation.y += 0.85 * deltaSeconds;
+        tree.rotation.y += rotationSpeed * deltaSeconds;
         renderer.render(scene, camera);
     }
 
@@ -68,7 +96,7 @@ async function startLab() {
             return;
         }
 
-        showCube(THREE, context);
+        showTree(THREE, context);
     } catch {
         status.textContent = "Không khởi tạo được cảnh 3D. Hãy thử tải lại trang.";
     }
