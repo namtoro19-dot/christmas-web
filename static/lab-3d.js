@@ -1,3 +1,5 @@
+import { decorateTree, setFairyLightBrightness } from "./tree-decorations.js";
+
 const canvas = document.querySelector("#lab-canvas");
 const status = document.querySelector("#lab-status");
 
@@ -61,13 +63,14 @@ function showTree(THREE, context) {
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
     const renderer = new THREE.WebGLRenderer({ canvas, context });
     const tree = createChristmasTree(THREE);
+    const bulbs = decorateTree(THREE, tree);
     // Đèn thuộc scene nên hướng chiếu giữ nguyên khi nhóm cây xoay.
     setupLighting(THREE, scene);
     scene.add(tree);
 
-    // Nhắm vào giữa cây để thấy cả tán trên cùng và phần chân thân cây.
+    // Nhắm cao hơn một chút để giữ ngôi sao và chân cây trong khung hình.
     camera.position.set(2.8, 2.5, 3.7);
-    camera.lookAt(0, 1.4, 0);
+    camera.lookAt(0, 1.56, 0);
 
     function resizeScene() {
         const width = stage.clientWidth;
@@ -83,18 +86,26 @@ function showTree(THREE, context) {
 
     const rotationSpeed = 0.3;
     let previousFrameTime = null;
+    let elapsedSeconds = 0;
 
     function animate(time) {
         // Đổi thời gian giữa hai khung hình sang giây để giữ tốc độ xoay ổn định.
         const deltaSeconds = previousFrameTime === null ? 0 : (time - previousFrameTime) / 1000;
         previousFrameTime = time;
+        elapsedSeconds += deltaSeconds;
         tree.rotation.y += rotationSpeed * deltaSeconds;
+        setFairyLightBrightness(bulbs, elapsedSeconds);
         renderer.render(scene, camera);
     }
 
     function updateMotion() {
         previousFrameTime = null;
+        elapsedSeconds = 0;
         renderer.setAnimationLoop(reducedMotion.matches ? null : animate);
+        if (reducedMotion.matches) {
+            setFairyLightBrightness(bulbs, 0);
+            renderer.render(scene, camera);
+        }
     }
 
     resizeScene();
