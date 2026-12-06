@@ -1,4 +1,5 @@
 import { decorateTree, setFairyLightBrightness } from "./tree-decorations.js";
+import { setupLabCamera } from "./lab-camera.js";
 
 const canvas = document.querySelector("#lab-canvas");
 const status = document.querySelector("#lab-status");
@@ -55,7 +56,7 @@ function setupLighting(THREE, scene) {
     scene.add(rimLight);
 }
 
-function showTree(THREE, context) {
+function showTree(THREE, OrbitControls, context) {
     const stage = document.querySelector("#lab-stage");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const scene = new THREE.Scene();
@@ -68,9 +69,10 @@ function showTree(THREE, context) {
     setupLighting(THREE, scene);
     scene.add(tree);
 
-    // Nhắm cao hơn một chút để giữ ngôi sao và chân cây trong khung hình.
-    camera.position.set(2.8, 2.5, 3.7);
-    camera.lookAt(0, 1.56, 0);
+    const render = () => renderer.render(scene, camera);
+    const { controls, applyMotionPreference } = setupLabCamera(THREE, OrbitControls, {
+        camera, canvas, tree, reducedMotion, render,
+    });
 
     function resizeScene() {
         const width = stage.clientWidth;
@@ -81,30 +83,30 @@ function showTree(THREE, context) {
         renderer.setSize(width, height, false);
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
-        renderer.render(scene, camera);
+        render();
     }
 
-    const rotationSpeed = 0.3;
     let previousFrameTime = null;
     let elapsedSeconds = 0;
 
     function animate(time) {
-        // Đổi thời gian giữa hai khung hình sang giây để giữ tốc độ xoay ổn định.
-        const deltaSeconds = previousFrameTime === null ? 0 : (time - previousFrameTime) / 1000;
+        // OrbitControls nhận delta theo giây. Giới hạn một bước dài khi quay lại tab.
+        const deltaSeconds = previousFrameTime === null ? 0 : Math.min((time - previousFrameTime) / 1000, 0.1);
         previousFrameTime = time;
         elapsedSeconds += deltaSeconds;
-        tree.rotation.y += rotationSpeed * deltaSeconds;
+        controls.update(deltaSeconds);
         setFairyLightBrightness(bulbs, elapsedSeconds);
-        renderer.render(scene, camera);
+        render();
     }
 
     function updateMotion() {
         previousFrameTime = null;
         elapsedSeconds = 0;
+        applyMotionPreference();
         renderer.setAnimationLoop(reducedMotion.matches ? null : animate);
         if (reducedMotion.matches) {
             setFairyLightBrightness(bulbs, 0);
-            renderer.render(scene, camera);
+            render();
         }
     }
 
@@ -113,6 +115,7 @@ function showTree(THREE, context) {
     window.addEventListener("resize", resizeScene);
     reducedMotion.addEventListener("change", updateMotion);
     canvas.hidden = false;
+    document.querySelector("#lab-controls").hidden = false;
     status.textContent = `Cảnh 3D đã sẵn sàng (Three.js r${THREE.REVISION}).`;
 }
 
@@ -132,7 +135,15 @@ async function startLab() {
             return;
         }
 
-        showTree(THREE, context);
+        let OrbitControls;
+        try {
+            ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
+        } catch {
+            status.textContent = "Không tải được điều khiển camera (OrbitControls). Hãy kiểm tra kết nối rồi tải lại trang.";
+            return;
+        }
+
+        showTree(THREE, OrbitControls, context);
     } catch {
         status.textContent = "Không khởi tạo được cảnh 3D. Hãy thử tải lại trang.";
     }

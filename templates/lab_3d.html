@@ -9,11 +9,17 @@
         main { max-width: 50rem; margin: 0 auto; }
         #lab-stage { aspect-ratio: 3 / 2; }
         #lab-canvas:not([hidden]) { display: block; width: 100%; height: 100%; }
+        #lab-canvas { cursor: grab; }
+        #lab-canvas:active { cursor: grabbing; }
+        .lab-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .5rem; }
+        .lab-actions button { font: inherit; min-height: 2.5rem; padding: .35rem .65rem; }
+        :focus-visible { outline: 3px solid #2673c1; outline-offset: 3px; }
     </style>
     <script type="importmap">
         {
             "imports": {
-                "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+                "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
             }
         }
     </script>
@@ -24,8 +30,27 @@
         <p><a href="{{ url_for('home') }}">Về trang Giáng sinh</a></p>
         <p id="lab-status" role="status">Đang tải cảnh 3D…</p>
         <div id="lab-stage">
-            <canvas id="lab-canvas" aria-label="Cây thông Giáng sinh 3D" hidden></canvas>
+            <canvas id="lab-canvas" aria-label="Cây thông Giáng sinh 3D" aria-describedby="lab-input-help" tabindex="0" hidden></canvas>
         </div>
+        <section id="lab-controls" aria-label="Điều khiển camera" hidden>
+            <p id="lab-input-help">Kéo chuột hoặc kéo một ngón để xoay. Cuộn chuột hoặc chụm/tách hai ngón để thu phóng.
+                Khi chọn khung 3D bằng Tab, dùng phím mũi tên và phím +/−.</p>
+            <div class="lab-actions">
+                <button id="lab-auto-rotate" type="button" aria-label="Tự xoay camera" aria-pressed="false">
+                    Tự xoay <span id="lab-auto-state" aria-hidden="true">Tắt</span>
+                </button>
+                <button id="lab-reset-view" type="button">Đặt lại góc nhìn</button>
+            </div>
+            <div class="lab-actions" role="group" aria-label="Xoay và thu phóng camera">
+                <button type="button" data-camera-move="left">Xoay trái</button>
+                <button type="button" data-camera-move="right">Xoay phải</button>
+                <button type="button" data-camera-move="up">Nhìn lên</button>
+                <button type="button" data-camera-move="down">Nhìn xuống</button>
+                <button type="button" data-camera-move="closer">Phóng to</button>
+                <button type="button" data-camera-move="farther">Thu nhỏ</button>
+            </div>
+            <p id="lab-motion-notice" hidden>Giảm chuyển động đang bật. Mình vẫn có thể điều khiển camera bằng tay.</p>
+        </section>
     </main>
     <script type="module" src="{{ url_for('static', filename='lab-3d.js') }}"></script>
 </body>
