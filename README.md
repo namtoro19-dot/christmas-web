@@ -79,13 +79,13 @@ Script ghi file `noel_qr.png` vào thư mục hiện tại. Mã QR chứa `http:
 | 01.2 | Chuyển HTML sang template Flask. |
 | 01.3 | Chuyển CSS sang stylesheet trong `static/`. |
 | 01.4 | Chuyển JavaScript sang file trong `static/` và giữ các tương tác hiện có. |
-| 01.5 | Hoàn tất kiểm tra hồi quy với checkpoint `32ee1d9` ở 1280 × 800 và 390 × 844, rồi ghi lại cách chạy trên Windows. |
+| 01.5 | Hoàn tất kiểm tra hồi quy với checkpoint `a3a431d` ở 1280 × 800 và 390 × 844, rồi ghi lại cách chạy trên Windows. |
 
 Để tự kiểm tra, mở **DevTools → Network**, bật **Disable cache** và tải lại trang. Trang `/`, `style.css` và `script.js` sẽ trả về HTTP `200` trong lần tải đó. Bấm cây thông lần nữa trong lúc lời chúc đang gõ rồi tải lại trang để kiểm tra việc đặt lại trạng thái. Có thể dùng chế độ mô phỏng thiết bị trong DevTools để thử chiều rộng 390 px.
 
 ## Hạn chế hiện tại
 
-- Chrome ghi lỗi `404` cho `/favicon.ico` trong kiểm tra desktop và mobile giả lập. Lỗi này cũng xuất hiện ở checkpoint `32ee1d9`.
+- Chrome ghi lỗi `404` cho `/favicon.ico` trong kiểm tra desktop và mobile giả lập. Lỗi này cũng xuất hiện ở checkpoint `a3a431d`.
 - Kiểm tra hồi quy tự động dùng Chrome trên desktop và chế độ mô phỏng mobile. Điện thoại thật và các trình duyệt khác nằm ngoài phạm vi kiểm tra này.
 - Hướng dẫn chạy dùng server phát triển của Flask. Cấu hình triển khai chưa được kiểm thử trong Foundation.
 
