@@ -2,15 +2,22 @@
 
 Christmas Magic 2.0 là một trang Giáng sinh nhỏ chạy bằng Flask. Khi bấm cây thông, cây rung, lời chúc `Merry Christmas! 🎄💚` hiện dần và Santa xuất hiện. Đèn nhấp nháy và tuyết rơi ngay khi mở trang.
 
+Phòng thử `/lab/3d` là trang riêng để học Three.js. Mình có thể quan sát cây thông 3D, xoay camera và thử các cách điều khiển mà vẫn giữ trang `/` làm bản Foundation.
+
 ## Cấu trúc dự án
 
 ```text
 app.py
 templates/
-└── index.html
+├── index.html
+└── lab_3d.html
 static/
 ├── style.css
-└── script.js
+├── script.js
+├── lab-3d.js
+├── christmas-scene.js
+├── tree-decorations.js
+└── lab-camera.js
 qr.py
 requirements.txt
 runtime.txt
@@ -20,10 +27,15 @@ README.md
 
 | File | Vai trò |
 | --- | --- |
-| `app.py` | Python khởi động Flask. Khi trình duyệt yêu cầu `/`, Flask dùng `render_template()` để trả về trang chủ. |
+| `app.py` | Khởi động Flask và dùng `render_template()` cho hai route `/` và `/lab/3d`. |
 | `templates/index.html` | HTML mô tả các phần tử trên trang, gồm cây thông, đèn, chỗ hiện lời chúc và Santa. Template dùng `url_for()` để tạo đường dẫn tới CSS và JavaScript. |
 | `static/style.css` | CSS đặt màu, bố cục và các animation như cây rung, ngôi sao phát sáng, đèn nhấp nháy và tuyết rơi. |
 | `static/script.js` | JavaScript xử lý thao tác bấm cây, gõ lại lời chúc, làm Santa xuất hiện và tạo hoặc xóa bông tuyết theo thời gian. |
+| `templates/lab_3d.html` | Canvas, thông báo, nút điều khiển và import map của phòng thử 3D. |
+| `static/lab-3d.js` | Nạp Three.js và OrbitControls, ghép cảnh và quản lý render, resize, đổi tab và khôi phục WebGL. |
+| `static/christmas-scene.js` | Tạo thân, ba tầng tán và bốn đèn của cảnh. Có thể import để dựng cảnh mới mà không khởi động lab. |
+| `static/tree-decorations.js` | Tạo sao, quả châu và bóng đèn. Hai nhóm hình cầu dùng `InstancedMesh`. |
+| `static/lab-camera.js` | Thiết lập vùng nhìn quanh cây, giới hạn thu phóng và kết nối OrbitControls với bàn phím và các nút của lab. |
 | `qr.py` | Script tùy chọn tạo ảnh `noel_qr.png`. |
 | `requirements.txt` | Khai báo Flask cho ứng dụng web. |
 | `runtime.txt`, `render.yaml` | File liên quan đến triển khai. `runtime.txt` ghi Python 3.13.4, còn `render.yaml` đang trống. |
@@ -46,7 +58,7 @@ Thư mục `.venv/` chứa Python và các gói dùng riêng cho dự án. Các 
 .\.venv\Scripts\python.exe -B app.py
 ```
 
-Mở **http://127.0.0.1:5000/** trong trình duyệt. Nhấn `Ctrl+C` trong PowerShell để dừng server. Nếu cần dùng cổng khác, đặt `$env:PORT = '5001'` trước khi chạy và mở địa chỉ với cổng tương ứng. Dùng `Remove-Item Env:PORT` để quay về cổng mặc định trong phiên PowerShell đó.
+Mở **http://127.0.0.1:5000/** để xem trang Giáng sinh hoặc **http://127.0.0.1:5000/lab/3d** để vào phòng thử. Nhấn `Ctrl+C` trong PowerShell để dừng server. Nếu cần dùng cổng khác, đặt `$env:PORT = '5001'` trước khi chạy và mở địa chỉ với cổng tương ứng. Dùng `Remove-Item Env:PORT` để quay về cổng mặc định trong phiên PowerShell đó.
 
 Nếu Flask đã có sẵn trong môi trường của Python Launcher, mình cũng có thể dùng `py -B app.py`.
 
@@ -83,12 +95,43 @@ Script ghi file `noel_qr.png` vào thư mục hiện tại. Mã QR chứa `http:
 
 Để tự kiểm tra, mở **DevTools → Network**, bật **Disable cache** và tải lại trang. Trang `/`, `style.css` và `script.js` sẽ trả về HTTP `200` trong lần tải đó. Bấm cây thông lần nữa trong lúc lời chúc đang gõ rồi tải lại trang để kiểm tra việc đặt lại trạng thái. Có thể dùng chế độ mô phỏng thiết bị trong DevTools để thử chiều rộng 390 px.
 
+## 3D Magic
+
+| Milestone | Kết quả |
+| --- | --- |
+| 02.0 | Chốt Foundation và chọn Three.js qua CDN. |
+| 02.1 | Tạo lab riêng tại `/lab/3d` và kiểm tra khối lập phương xoay. |
+| 02.2 | Dựng cây thông bằng một thân trụ và ba tầng nón. |
+| 02.3 | Thêm vật liệu nhám, bốn đèn và nền tối. |
+| 02.4 | Thêm sao vàng, 24 quả châu và 60 bóng đèn. |
+| 02.5 | Thêm OrbitControls, tự xoay, đặt lại góc nhìn và điều khiển bằng bàn phím. |
+| 02.6 | Tách mã tạo cảnh, xử lý đổi tab và WebGL context loss, rồi đối chiếu lại với 02.5. |
+
+Lab dùng Three.js **0.187.0 (r187)** và addon **OrbitControls** cùng phiên bản trên jsDelivr. Import map trong template chỉ đường dẫn cho trình duyệt. Chạy Flask như phần trên. Để mở lab lần đầu khi thư viện chưa có trong bộ nhớ đệm, trình duyệt cần truy cập được CDN và hỗ trợ WebGL 2.
+
+### Điều khiển camera
+
+- Chuột trái hoặc kéo một ngón để xoay. Cuộn bánh xe hoặc chụm/tách hai ngón để thu phóng.
+- Dùng **Tab** để chọn canvas rồi nhấn các phím mũi tên để xoay, **+** hoặc **−** để thu phóng. Các nút bên dưới canvas cũng dùng được bằng **Tab** và **Enter**.
+- Bắt đầu điều khiển sẽ tắt **Tự xoay**. Nhấn nút đó để bật lại. **Đặt lại góc nhìn** khôi phục góc mở đầu và để camera ở chế độ điều khiển tay.
+- Khi hệ thống bật giảm chuyển động, camera bỏ tự xoay và quán tính, bóng đèn sáng đều. Thao tác tay vẫn dùng được. Lab tạm dừng vẽ ở tab ẩn và tiếp tục khi mình quay lại, bỏ qua thời gian đã tạm dừng.
+
+### Đo hiệu năng
+
+| Chrome chạy ẩn trên Windows | Lượt vẽ mỗi khung 02.5 → 02.6 | Tam giác mỗi khung 02.5 → 02.6 | Khoảng cách trung vị giữa khung 02.5 → 02.6 |
+| --- | ---: | ---: | ---: |
+| 1280 × 800, DPR 1 | 7 → 7 | 8.088 → 8.088 | 16,4 → 16,4 ms |
+| 390 × 844 giả lập, DPR giới hạn ở 2 | 7 → 7 | 8.088 → 8.088 | 16,4 → 16,4 ms |
+
+Mỗi lượt lấy 120 khung khi lab đang hiển thị, sau khi đưa camera về góc mở đầu. Lượt vẽ và tam giác lấy từ `renderer.info.render`. Khoảng cách giữa các khung phản ánh phiên Chrome và nhịp làm mới trong phép thử này. Hai ảnh kiểm tra riêng ở cùng góc camera, bật giảm chuyển động, khớp từng pixel.
+
 ## Hạn chế hiện tại
 
-- Chrome ghi lỗi `404` cho `/favicon.ico` trong kiểm tra desktop và mobile giả lập. Lỗi này cũng xuất hiện ở checkpoint `a3a431d`.
-- Kiểm tra hồi quy tự động dùng Chrome trên desktop và chế độ mô phỏng mobile. Điện thoại thật và các trình duyệt khác nằm ngoài phạm vi kiểm tra này.
-- Hướng dẫn chạy dùng server phát triển của Flask. Cấu hình triển khai chưa được kiểm thử trong Foundation.
+- `/favicon.ico` có thể trả về HTTP `404`. Trang Foundation cũng có số đo `window.innerWidth` ban đầu lệch khỏi chiều rộng viewport trong Chrome mobile giả lập.
+- Lab hiện thông báo khi WebGL bị gián đoạn và vẽ lại nếu trình duyệt khôi phục được ngữ cảnh. Nếu cảnh vẫn trống sau đó, tải lại trang.
+- Phạm vi hồi quy gồm Chrome desktop và mobile giả lập. Điện thoại thật, các trình duyệt khác, bộ nhớ GPU khi mở lab trong thời gian dài và cấu hình production chưa được kiểm thử ở milestone này.
+- Lab dùng vòng đời của một trang Flask độc lập. Nếu Milestone 03 thay cảnh nhiều lần trong cùng một trang, cần xác định cách tháo listener và giải phóng controls, renderer, geometry và material.
 
-## Milestone 02 — 3D Magic
+## Milestone 03 — Cinematic Christmas
 
-Sau khi duyệt Foundation, bước dự kiến là thử một cảnh Giáng sinh 3D nhỏ và so sánh với bản hiện tại trên desktop và mobile. Foundation hiện tại sẽ là mốc để đối chiếu giao diện và tương tác trong quá trình thử nghiệm.
+Bước đề xuất là phác thảo trình tự mở cảnh, sau đó thử từng phần trong một trang riêng dùng lại cây, đèn và trang trí hiện có. Giữ `/lab/3d` làm mốc đối chiếu và kiểm tra nhu cầu giảm chuyển động ngay từ bản thử đầu tiên.
