@@ -1,6 +1,7 @@
 import { createChristmasTree, setupLighting } from "./christmas-scene.js";
 import { decorateTree, setFairyLightBrightness } from "./tree-decorations.js";
 import { createWinterWorld } from "./experience-world.js";
+import { createSnow } from "./experience-snow.js";
 
 const cameraTarget = [0, 1.55, 0];
 const landscapePosition = [-0.32, 2.63, 11.18];
@@ -45,7 +46,7 @@ function frameTree(THREE, camera, bounds, aspect) {
 function disposeScene(scene) {
     const resources = new Set();
     scene.traverse((object) => {
-        if (!object.isMesh) return;
+        if (!object.isMesh && !object.isPoints) return;
         if (object.isInstancedMesh) resources.add(object);
         resources.add(object.geometry);
         // Một geometry, material hoặc texture có thể thuộc nhiều mesh trong cùng cảnh.
@@ -65,7 +66,7 @@ export function mountExperience(canvas, status) {
     const stage = canvas.parentElement;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const mobile = window.matchMedia("(max-width: 767px), (pointer: coarse)");
-    let THREE, scene, camera, renderer, bounds, bulbs, observer;
+    let THREE, scene, camera, renderer, bounds, bulbs, snow, observer;
     let contextLost = false;
     let pageSuspended = false;
     let previousFrameTime = null;
@@ -92,7 +93,9 @@ export function mountExperience(canvas, status) {
         const width = stage.clientWidth;
         const height = stage.clientHeight;
         if (!width || !height) return;
-        const dpr = Math.min(window.devicePixelRatio, mobile.matches ? 1.25 : 1.5);
+        const compact = mobile.matches;
+        const dpr = Math.min(window.devicePixelRatio, compact ? 1.25 : 1.5);
+        snow.setDensity(compact);
         if (width !== renderWidth || height !== renderHeight || dpr !== renderer.getPixelRatio()) {
             renderer.setDrawingBufferSize(width, height, dpr);
             frameTree(THREE, camera, bounds, width / height);
@@ -109,6 +112,7 @@ export function mountExperience(canvas, status) {
         previousFrameTime = time;
         elapsedSeconds += delta;
         setFairyLightBrightness(bulbs, elapsedSeconds);
+        snow.update(delta);
         draw();
     }
 
@@ -169,6 +173,9 @@ export function mountExperience(canvas, status) {
             bounds = new THREE.Box3().setFromObject(tree);
             setupLighting(THREE, scene);
             scene.add(createWinterWorld(THREE));
+            snow = createSnow(THREE);
+            snow.points.visible = !reducedMotion.matches;
+            scene.add(snow.points);
             setFairyLightBrightness(bulbs, 0);
 
             canvas.addEventListener("webglcontextlost", (event) => {
@@ -184,6 +191,7 @@ export function mountExperience(canvas, status) {
                 resume();
             }, { signal });
             reducedMotion.addEventListener("change", () => {
+                snow.points.visible = !reducedMotion.matches;
                 if (reducedMotion.matches) {
                     elapsedSeconds = 0;
                     setFairyLightBrightness(bulbs, 0);
@@ -193,6 +201,7 @@ export function mountExperience(canvas, status) {
             }, { signal });
             document.addEventListener("visibilitychange", resume, { signal });
             window.addEventListener("resize", resize, { signal });
+            mobile.addEventListener("change", resize, { signal });
             observer = new ResizeObserver(resize);
             observer.observe(stage);
             showReady();
