@@ -1,53 +1,17 @@
 import { createChristmasTree, setupLighting } from "./christmas-scene.js";
 import { decorateTree, setFairyLightBrightness } from "./tree-decorations.js";
+import { createWinterWorld } from "./experience-world.js";
 
 const cameraTarget = [0, 1.55, 0];
-const previewPosition = [3, 2.25, 5.7];
-
-function addSnowGround(THREE, scene) {
-    const geometry = new THREE.PlaneGeometry(28, 30, 1, 3);
-    const uv = geometry.getAttribute("uv");
-    const colors = [];
-    // Three.js nội suy độ trong suốt giữa hàng đỉnh xa nhất và phần tuyết còn lại.
-    for (let index = 0; index < uv.count; index++) {
-        colors.push(1, 1, 1, uv.getY(index) === 1 ? 0 : 1);
-    }
-    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 4));
-    const ground = new THREE.Mesh(
-        geometry,
-        new THREE.MeshStandardMaterial({ color: 0xa3bed8, roughness: 0.95, vertexColors: true, transparent: true }),
-    );
-    // PlaneGeometry nằm trong mặt phẳng XY. Xoay để nền nằm trên XZ và mặt trước hướng lên.
-    ground.rotation.x = -Math.PI / 2;
-    // Căn mép xa theo góc nhìn để hai góc của nền nằm ngoài khung.
-    ground.rotation.z = Math.atan2(previewPosition[0], previewPosition[2]);
-    scene.add(ground);
-
-    // Bóng tiếp xúc là một lớp màu chuyển mềm, nhấc nhẹ lên để tránh hai mặt trùng nhau.
-    const image = document.createElement("canvas");
-    image.width = image.height = 64;
-    const brush = image.getContext("2d");
-    const gradient = brush.createRadialGradient(32, 32, 3, 32, 32, 31);
-    gradient.addColorStop(0, "rgba(19, 38, 67, 0.48)");
-    gradient.addColorStop(1, "rgba(19, 38, 67, 0)");
-    brush.fillStyle = gradient;
-    brush.fillRect(0, 0, 64, 64);
-
-    const shadowMap = new THREE.CanvasTexture(image);
-    shadowMap.colorSpace = THREE.SRGBColorSpace;
-    const contactShadow = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.2, 0.95),
-        new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }),
-    );
-    contactShadow.rotation.x = -Math.PI / 2;
-    contactShadow.position.y = 0.005;
-    contactShadow.renderOrder = 1;
-    scene.add(contactShadow);
-}
+const landscapePosition = [-0.32, 2.63, 11.18];
+const portraitPosition = [6.1, 2.48, 7.65];
 
 function frameTree(THREE, camera, bounds, aspect) {
     const target = new THREE.Vector3(...cameraTarget);
-    const backward = new THREE.Vector3(...previewPosition).sub(target);
+    // Khung ngang mở ra cả hai nhà. Khung dọc nhìn chéo để Nhà A vẫn thấy bên cây.
+    const portraitWeight = 1 - THREE.MathUtils.smoothstep(aspect, 0.66, 1.36);
+    const backward = new THREE.Vector3(...landscapePosition)
+        .lerp(new THREE.Vector3(...portraitPosition), portraitWeight).sub(target);
     let distance = backward.length();
     backward.normalize();
 
@@ -84,7 +48,7 @@ function disposeScene(scene) {
         if (!object.isMesh) return;
         if (object.isInstancedMesh) resources.add(object);
         resources.add(object.geometry);
-        // Mỗi mesh trong cảnh này dùng một material, chỉ bóng tiếp xúc có texture.
+        // Một geometry, material hoặc texture có thể thuộc nhiều mesh trong cùng cảnh.
         resources.add(object.material);
         if (object.material.map) resources.add(object.material.map);
     });
@@ -204,7 +168,7 @@ export function mountExperience(canvas, status) {
             scene.add(tree); // Gốc của nhóm cây là (0, 0, 0), trùng với mặt tuyết.
             bounds = new THREE.Box3().setFromObject(tree);
             setupLighting(THREE, scene);
-            addSnowGround(THREE, scene);
+            scene.add(createWinterWorld(THREE));
             setFairyLightBrightness(bulbs, 0);
 
             canvas.addEventListener("webglcontextlost", (event) => {
