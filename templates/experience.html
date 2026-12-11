@@ -2,33 +2,9 @@
 <html lang="vi">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Giáng sinh diệu kỳ · Làng mùa đông</title>
-    <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            min-height: 100svh;
-            display: grid;
-            grid-template-rows: auto 1fr;
-            background: #0b1630;
-            color: #edf4ff;
-            font-family: system-ui, sans-serif;
-        }
-        header { padding: .875rem 1rem; }
-        h1 { margin: 0 0 .25rem; font-size: clamp(1.25rem, 3vw, 1.75rem); }
-        a { color: #ffe0ab; }
-        a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-        #bloom-control { margin-inline-start: .75rem; white-space: nowrap; }
-        #experience-status { margin: .5rem 0 0; color: #cbd9ee; }
-        #experience-stage { position: relative; min-height: 55svh; }
-        #experience-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-        #experience-canvas:not([hidden]) { display: block; }
-        #experience-canvas:focus-visible { outline: 2px solid #ffe0ab; outline-offset: -3px; }
-        #experience-actions { position: absolute; z-index: 1; margin: .75rem; max-width: 30rem; }
-        #experience-actions button { font: inherit; margin: 0 .25rem .25rem 0; }
-        #experience-input { font-size: .875rem; margin: .25rem 0 0; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Christmas Magic · Làng mùa đông</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='experience.css') }}">
     <script type="importmap">
         {
             "imports": {
@@ -39,22 +15,71 @@
     </script>
 </head>
 <body>
-    <header>
-        <h1>Giáng sinh diệu kỳ</h1>
-        <a href="{{ url_for('home') }}">Về trang Giáng sinh</a>
-        <label id="bloom-control"><input id="experience-bloom" type="checkbox" disabled> Quầng sáng (bloom)</label>
-        <p id="experience-status" role="status" aria-atomic="true">Đang tải cảnh 3D…</p>
-        <noscript><p>Hãy bật JavaScript để xem cảnh 3D.</p></noscript>
-    </header>
-    <main id="experience-stage" aria-label="Cảnh Giáng sinh 3D">
+    <main id="experience-stage" data-phase="loading" aria-label="Christmas Magic">
         <canvas id="experience-canvas" role="img" aria-label="Cây thông Giáng sinh bên lối tuyết, giữa rừng thông và làng gỗ dưới bầu trời đêm" hidden></canvas>
-        <div id="experience-actions">
-            <button id="experience-start" type="button" hidden>Bắt đầu phép màu</button>
-            <button id="experience-skip" type="button" hidden>Bỏ qua</button>
-            <button id="experience-reset" type="button" hidden>Đặt lại góc nhìn</button>
-            <button id="experience-retry" type="button" hidden>Thử lại</button>
-            <p id="experience-input" hidden>Kéo chuột hoặc một ngón để xoay. Cuộn hoặc chụm hai ngón để thu phóng. Khi chọn khung 3D bằng Tab, dùng phím mũi tên và +/−.</p>
+
+        <div class="experience-ui">
+            <nav class="experience-tools" aria-label="Điều hướng">
+                <a class="control control--quiet" href="{{ url_for('home') }}"><span aria-hidden="true">←</span> Trang chủ</a>
+                <button class="control control--quiet" id="experience-settings-open" type="button" aria-haspopup="dialog" hidden>Cài đặt</button>
+            </nav>
+
+            <section class="panel message-card" id="experience-message" aria-labelledby="experience-message-title">
+                <h1 id="experience-message-title">Đang mở cửa làng</h1>
+                <p id="experience-message-text">Đang tải cảnh 3D…</p>
+                <noscript><p>Mình cần bật JavaScript để khám phá ngôi làng.</p></noscript>
+                <div class="message-actions">
+                    <button class="control control--gold" id="experience-retry" type="button" hidden>Thử lại</button>
+                    <a class="control control--quiet" href="{{ url_for('home') }}">Về trang chủ</a>
+                </div>
+            </section>
+
+            <section class="panel welcome-card" id="experience-welcome" aria-labelledby="experience-title" hidden>
+                <h1 id="experience-title">Christmas <em>Magic</em></h1>
+                <p>Giữa đêm tuyết, một ngôi làng vẫn thắp đèn chờ mình.</p>
+                <div class="welcome-actions">
+                    <button class="control control--gold" id="experience-start" type="button">Bắt đầu phép màu <span aria-hidden="true">→</span></button>
+                    <button class="control control--quiet" id="experience-welcome-skip" type="button">Bỏ qua</button>
+                </div>
+            </section>
+
+            <div class="intro-actions" id="experience-intro" hidden>
+                <button class="control control--quiet" id="experience-skip" type="button">Bỏ qua</button>
+            </div>
+
+            <section class="panel explore-hud" id="experience-hud" aria-label="Điều khiển góc nhìn" hidden>
+                <p id="experience-input">Kéo để xoay · Cuộn hoặc chụm để thu phóng · Phím mũi tên và +/−</p>
+                <div class="camera-actions">
+                    <div class="control-group" role="group" aria-label="Xoay camera">
+                        <button class="control control--icon" type="button" data-camera-key="ArrowLeft" aria-label="Xoay trái">←</button>
+                        <button class="control control--icon" type="button" data-camera-key="ArrowUp" aria-label="Nhìn lên">↑</button>
+                        <button class="control control--icon" type="button" data-camera-key="ArrowDown" aria-label="Nhìn xuống">↓</button>
+                        <button class="control control--icon" type="button" data-camera-key="ArrowRight" aria-label="Xoay phải">→</button>
+                    </div>
+                    <div class="control-group" role="group" aria-label="Thu phóng và đặt lại">
+                        <button class="control control--icon" type="button" data-camera-key="-" aria-label="Thu nhỏ">−</button>
+                        <button class="control control--icon" type="button" data-camera-key="+" aria-label="Phóng to">+</button>
+                        <button class="control control--icon control--reset" id="experience-reset" type="button" aria-label="Đặt lại góc nhìn">
+                            <span aria-hidden="true">↺</span><span class="reset-label" aria-hidden="true">Đặt lại</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
         </div>
+
+        <dialog class="panel settings" id="experience-settings" aria-labelledby="experience-settings-title">
+            <div class="settings-header">
+                <h2 id="experience-settings-title">Cài đặt</h2>
+                <button class="control control--icon" id="experience-settings-close" type="button" aria-label="Đóng cài đặt">×</button>
+            </div>
+            <label class="bloom-control">
+                <input id="experience-bloom" type="checkbox" aria-describedby="experience-bloom-status" disabled>
+                <span>Quầng sáng (bloom)</span>
+            </label>
+            <p id="experience-bloom-status" role="status"></p>
+        </dialog>
+
+        <p id="experience-status" class="visually-hidden" data-state="loading" role="status" aria-atomic="true">Đang tải cảnh 3D…</p>
     </main>
     <script type="module" src="{{ url_for('static', filename='experience.js') }}"></script>
 </body>

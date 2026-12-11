@@ -41,11 +41,22 @@ export function mountExperience(canvas, status) {
     const { signal } = lifetime;
     const stage = canvas.parentElement;
     const bloomToggle = document.querySelector("#experience-bloom");
+    const bloomStatus = document.querySelector("#experience-bloom-status");
+    const settings = document.querySelector("#experience-settings");
+    const settingsButton = document.querySelector("#experience-settings-open");
+    const settingsClose = document.querySelector("#experience-settings-close");
     const startButton = document.querySelector("#experience-start");
     const skipButton = document.querySelector("#experience-skip");
+    const welcomeSkip = document.querySelector("#experience-welcome-skip");
     const resetButton = document.querySelector("#experience-reset");
     const retryButton = document.querySelector("#experience-retry");
     const inputHelp = document.querySelector("#experience-input");
+    const welcome = document.querySelector("#experience-welcome");
+    const intro = document.querySelector("#experience-intro");
+    const hud = document.querySelector("#experience-hud");
+    const messagePanel = document.querySelector("#experience-message");
+    const messageTitle = document.querySelector("#experience-message-title");
+    const messageText = document.querySelector("#experience-message-text");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const mobile = window.matchMedia("(max-width: 767px), (pointer: coarse)");
     let THREE, scene, camera, renderer, cameraRig, bulbs, snow, observer;
@@ -67,20 +78,29 @@ export function mountExperience(canvas, status) {
     let bloomUnavailable = false;
 
     function updateUI() {
-        status.dataset.state = phase.toLowerCase();
         const ready = phase === "WELCOME" || phase === "INTRO" || phase === "EXPLORE";
-        const exploring = phase === "EXPLORE";
+        const exploring = phase === "EXPLORE" && !contextLost;
+        stage.dataset.phase = status.dataset.state = phase.toLowerCase();
+        stage.toggleAttribute("data-unavailable", contextLost);
         let message = phase === "ERROR" ? errorMessage : messages[phase];
         if (contextLost) message = "WebGL bị gián đoạn. Đang chờ khôi phục cảnh…";
-        else if (ready && bloomUnavailable) message += " Quầng sáng không khả dụng.";
+        const effectMessage = bloomUnavailable ? "Quầng sáng không khả dụng. Mình vẫn có thể khám phá." : "";
+        if (bloomStatus.textContent !== effectMessage) bloomStatus.textContent = effectMessage;
+        if (ready && !contextLost && bloomUnavailable && !settings.open) message += ` ${effectMessage}`;
         if (status.textContent !== message) status.textContent = message;
-        startButton.hidden = phase !== "WELCOME";
-        skipButton.hidden = phase !== "WELCOME" && phase !== "INTRO";
-        resetButton.hidden = inputHelp.hidden = !exploring;
-        startButton.disabled = skipButton.disabled = resetButton.disabled = contextLost;
+        welcome.hidden = phase !== "WELCOME" || contextLost;
+        intro.hidden = phase !== "INTRO" || contextLost;
+        hud.hidden = settingsButton.hidden = !exploring;
+        messagePanel.hidden = ready && !contextLost;
+        if (!messagePanel.hidden) {
+            messageTitle.textContent = contextLost ? "Cảnh tạm gián đoạn"
+                : phase === "ERROR" ? "Chưa mở được ngôi làng" : "Đang mở cửa làng";
+            messageText.textContent = message;
+        }
         retryButton.hidden = phase !== "ERROR" && !contextLost;
         bloomToggle.disabled = !ready || contextLost;
         canvas.hidden = !ready || contextLost;
+        if (!exploring && settings.open) settings.close();
         if (exploring) {
             canvas.tabIndex = 0;
             canvas.setAttribute("aria-describedby", inputHelp.id);
@@ -101,13 +121,17 @@ export function mountExperience(canvas, status) {
         if (phase !== "WELCOME" && phase !== "INTRO") return;
         cameraRig.enterExplore();
         transition("EXPLORE");
-        cameraRig.setInputEnabled(canRender());
+        syncCameraInput();
         if (!canvas.hidden && !document.hidden) canvas.focus({ preventScroll: true });
         if (reducedMotion.matches) draw();
     }
 
     function canRender() {
         return !document.hidden && !pageSuspended && !contextLost;
+    }
+
+    function syncCameraInput() {
+        cameraRig?.setInputEnabled(phase === "EXPLORE" && !settings.open && canRender());
     }
 
     function releaseEffects() {
@@ -223,7 +247,7 @@ export function mountExperience(canvas, status) {
         if (!renderer) return;
         previousFrameTime = null;
         const visible = canRender();
-        cameraRig?.setInputEnabled(phase === "EXPLORE" && visible);
+        syncCameraInput();
         renderer.setAnimationLoop(visible && !reducedMotion.matches ? animate : null);
     }
 
@@ -245,6 +269,7 @@ export function mountExperience(canvas, status) {
     function dispose() {
         if (signal.aborted) return;
         lifetime.abort();
+        if (settings.open) settings.close();
         releaseScene();
         bloomToggle.checked = false;
         bloomToggle.disabled = true;
@@ -291,6 +316,9 @@ export function mountExperience(canvas, status) {
             renderer.toneMappingExposure = 1.03;
             renderer.outputColorSpace = THREE.SRGBColorSpace;
             renderer.info.autoReset = false;
+            if (new URLSearchParams(location.search).get("debug") === "1") {
+                console.info("Christmas Magic", { three: THREE.REVISION, maxTextureSize: renderer.capabilities.maxTextureSize });
+            }
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x0b1630);
             scene.fog = new THREE.Fog(scene.background, 12, 34);
@@ -316,20 +344,27 @@ export function mountExperience(canvas, status) {
 
             canvas.addEventListener("webglcontextlost", (event) => {
                 if (!renderer) return;
+                const hadFocus = document.activeElement === canvas || settings.contains(document.activeElement);
                 event.preventDefault();
                 contextLost = true;
                 syncRendering();
                 releaseEffects();
                 updateUI();
+                if (hadFocus) retryButton.focus({ preventScroll: true });
             }, { signal });
             canvas.addEventListener("webglcontextrestored", () => {
                 if (!renderer) return;
+                const hadRecoveryFocus = document.activeElement === retryButton;
                 contextLost = false;
                 renderer.info.autoReset = false;
                 renderWidth = 0; // Đồng bộ lại drawing buffer sau khi renderer vừa khôi phục.
                 updateUI();
                 resume();
                 loadEffects();
+                if (hadRecoveryFocus) {
+                    const nextFocus = phase === "EXPLORE" ? canvas : phase === "INTRO" ? skipButton : startButton;
+                    nextFocus.focus({ preventScroll: true });
+                }
             }, { signal });
             reducedMotion.addEventListener("change", () => {
                 if (!renderer) return;
@@ -388,11 +423,29 @@ export function mountExperience(canvas, status) {
             skipButton.focus({ preventScroll: true });
         }
     }, { signal });
-    skipButton.addEventListener("click", () => {
-        if (!contextLost) explore();
-    }, { signal });
+    for (const button of [skipButton, welcomeSkip]) {
+        button.addEventListener("click", () => {
+            if (!contextLost) explore();
+        }, { signal });
+    }
     resetButton.addEventListener("click", () => {
-        if (canRender() && phase === "EXPLORE") cameraRig.resetView();
+        if (canRender() && phase === "EXPLORE" && !settings.open) cameraRig.resetView();
+    }, { signal });
+    for (const button of stage.querySelectorAll("[data-camera-key]")) {
+        button.addEventListener("click", () => {
+            if (phase === "EXPLORE") cameraRig.useKey(button.dataset.cameraKey);
+        }, { signal });
+    }
+    settingsButton.addEventListener("click", () => {
+        if (phase !== "EXPLORE" || !canRender() || settings.open) return;
+        settings.showModal();
+        syncCameraInput();
+        bloomToggle.focus({ preventScroll: true });
+    }, { signal });
+    settingsClose.addEventListener("click", () => settings.close(), { signal });
+    settings.addEventListener("close", () => {
+        syncCameraInput();
+        if (phase === "EXPLORE" && !contextLost) settingsButton.focus({ preventScroll: true });
     }, { signal });
     retryButton.addEventListener("click", () => {
         if (contextLost || (phase === "ERROR" && reloadOnRetry)) location.reload();
