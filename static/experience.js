@@ -64,6 +64,7 @@ export function mountExperience(canvas, status) {
     const lifetime = new AbortController();
     const { signal } = lifetime;
     const stage = canvas.parentElement;
+    const bloomToggle = document.querySelector("#experience-bloom");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const mobile = window.matchMedia("(max-width: 767px), (pointer: coarse)");
     let THREE, scene, camera, renderer, bounds, bulbs, snow, observer;
@@ -73,6 +74,12 @@ export function mountExperience(canvas, status) {
     let elapsedSeconds = 0;
     let renderWidth = 0;
     let renderHeight = 0;
+    let effects;
+    let loadingEffects = false;
+    let autoBloom = true;
+    let manualBloom = false;
+    let sampledFrames = 0;
+    let fastFrames = 0;
 
     function showStatus(state, message) {
         status.dataset.state = state;
@@ -84,8 +91,75 @@ export function mountExperience(canvas, status) {
         return !document.hidden && !pageSuspended && !contextLost;
     }
 
+    function releaseEffects() {
+        const activeEffects = effects;
+        effects = undefined;
+        activeEffects?.dispose();
+    }
+
+    function disableUnavailableBloom() {
+        releaseEffects();
+        autoBloom = false;
+        bloomToggle.checked = false;
+        showStatus("ready", `Three.js r${THREE.REVISION} · Bloom không khả dụng. Cảnh đang hiển thị ở chế độ thường.`);
+    }
+
+    async function loadEffects() {
+        if (effects || loadingEffects || !bloomToggle.checked || contextLost) return;
+        loadingEffects = true;
+        try {
+            if (!renderer.extensions.has("EXT_color_buffer_float") && !renderer.extensions.has("EXT_color_buffer_half_float")) {
+                throw new Error("Bloom requires a renderable floating-point color buffer");
+            }
+            const { createEffects } = await import("./experience-effects.js");
+            if (signal.aborted || !bloomToggle.checked || contextLost) return;
+            effects = createEffects(THREE, renderer, scene, camera);
+            showReady();
+            draw();
+        } catch {
+            if (!signal.aborted && bloomToggle.checked) disableUnavailableBloom();
+        } finally {
+            loadingEffects = false;
+        }
+    }
+
+    function sampleDefaultBloom(delta) {
+        if (!autoBloom || mobile.matches || delta === 0 || loadingEffects) return;
+        sampledFrames++;
+        if (delta <= 0.025) fastFrames++;
+        if (sampledFrames < 18) return;
+
+        // So nhịp khung trước và sau khi thử bloom. Lựa chọn thủ công luôn được ưu tiên.
+        const fastEnough = fastFrames >= 14;
+        sampledFrames = fastFrames = 0;
+        if (effects || !fastEnough) {
+            autoBloom = false;
+            if (!fastEnough) {
+                bloomToggle.checked = false;
+                releaseEffects();
+            }
+        } else {
+            bloomToggle.checked = true;
+            loadEffects();
+        }
+    }
+
     function draw() {
-        if (canRender()) renderer.render(scene, camera);
+        if (!canRender()) return;
+        // Giữ thống kê của cả RenderPass, UnrealBloomPass và OutputPass trong một khung.
+        renderer.info.reset();
+        if (effects) {
+            try {
+                effects.render();
+                return;
+            } catch {
+                disableUnavailableBloom();
+                renderer.setRenderTarget(null);
+                renderer.autoClear = true;
+                renderer.info.reset();
+            }
+        }
+        renderer.render(scene, camera);
     }
 
     function resize() {
@@ -95,10 +169,15 @@ export function mountExperience(canvas, status) {
         if (!width || !height) return;
         const compact = mobile.matches;
         const dpr = Math.min(window.devicePixelRatio, compact ? 1.25 : 1.5);
+        if (compact && !manualBloom && bloomToggle.checked) {
+            bloomToggle.checked = false;
+            releaseEffects();
+        }
         snow.setDensity(compact);
         if (width !== renderWidth || height !== renderHeight || dpr !== renderer.getPixelRatio()) {
             renderer.setDrawingBufferSize(width, height, dpr);
             frameTree(THREE, camera, bounds, width / height);
+            effects?.resize();
             renderWidth = width;
             renderHeight = height;
         }
@@ -113,6 +192,7 @@ export function mountExperience(canvas, status) {
         elapsedSeconds += delta;
         setFairyLightBrightness(bulbs, elapsedSeconds);
         snow.update(delta);
+        sampleDefaultBloom(delta);
         draw();
     }
 
@@ -132,8 +212,11 @@ export function mountExperience(canvas, status) {
         lifetime.abort();
         observer?.disconnect();
         renderer?.setAnimationLoop(null);
+        releaseEffects();
         if (scene) disposeScene(scene);
         renderer?.dispose();
+        bloomToggle.checked = false;
+        bloomToggle.disabled = true;
         canvas.hidden = true;
         disposeActiveExperience = undefined;
     }
@@ -163,12 +246,21 @@ export function mountExperience(canvas, status) {
             }
 
             renderer = new THREE.WebGLRenderer({ canvas, context });
+            renderer.toneMapping = THREE.ReinhardToneMapping;
+            renderer.toneMappingExposure = 1.03;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            renderer.info.autoReset = false;
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x0b1630);
+            scene.fog = new THREE.Fog(scene.background, 12, 34);
             camera = new THREE.PerspectiveCamera(36, 1, 0.1, 45);
 
             const tree = createChristmasTree(THREE);
             bulbs = decorateTree(THREE, tree);
+            // Vật liệu thuộc phiên /experience này. Lab vẫn dùng màu và độ sáng gốc.
+            const star = tree.children.find((mesh) => mesh.geometry.type === "ExtrudeGeometry");
+            star.material.emissiveIntensity = 2.2;
+            bulbs.material.emissive.multiplyScalar(2.2);
             scene.add(tree); // Gốc của nhóm cây là (0, 0, 0), trùng với mặt tuyết.
             bounds = new THREE.Box3().setFromObject(tree);
             setupLighting(THREE, scene);
@@ -182,13 +274,16 @@ export function mountExperience(canvas, status) {
                 event.preventDefault();
                 contextLost = true;
                 syncRendering();
+                releaseEffects();
                 showStatus("loading", "WebGL bị gián đoạn. Đang chờ trình duyệt khôi phục cảnh…");
             }, { signal });
             canvas.addEventListener("webglcontextrestored", () => {
                 contextLost = false;
+                renderer.info.autoReset = false;
                 renderWidth = 0; // Đồng bộ lại drawing buffer sau khi renderer vừa khôi phục.
                 showReady();
                 resume();
+                loadEffects();
             }, { signal });
             reducedMotion.addEventListener("change", () => {
                 snow.points.visible = !reducedMotion.matches;
@@ -204,6 +299,18 @@ export function mountExperience(canvas, status) {
             mobile.addEventListener("change", resize, { signal });
             observer = new ResizeObserver(resize);
             observer.observe(stage);
+            bloomToggle.addEventListener("change", () => {
+                manualBloom = true;
+                autoBloom = false;
+                if (bloomToggle.checked) {
+                    loadEffects();
+                } else {
+                    releaseEffects();
+                    showReady();
+                    draw();
+                }
+            }, { signal });
+            bloomToggle.disabled = false;
             showReady();
             resume();
         } catch {

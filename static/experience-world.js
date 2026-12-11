@@ -159,7 +159,7 @@ function addCabins(THREE, world) {
     const trim = new THREE.MeshStandardMaterial({ color: 0x4a332f, roughness: 0.93 });
     const roofSnow = new THREE.MeshStandardMaterial({ color: 0xb0c7d9, roughness: 0.95 });
     const windowGlass = new THREE.MeshStandardMaterial({
-        color: 0xf5b96d, emissive: 0xffa642, emissiveIntensity: 0.72, roughness: 0.67,
+        color: 0xf5b96d, emissive: 0xffa642, emissiveIntensity: 2.45, roughness: 0.67,
     });
 
     for (const spec of cabins) {

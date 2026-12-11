@@ -19,6 +19,7 @@
         h1 { margin: 0 0 .25rem; font-size: clamp(1.25rem, 3vw, 1.75rem); }
         a { color: #ffe0ab; }
         a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+        #bloom-control { margin-inline-start: .75rem; white-space: nowrap; }
         #experience-status { margin: .5rem 0 0; color: #cbd9ee; }
         #experience-stage { position: relative; min-height: 55svh; }
         #experience-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -27,7 +28,8 @@
     <script type="importmap">
         {
             "imports": {
-                "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+                "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
             }
         }
     </script>
@@ -36,6 +38,7 @@
     <header>
         <h1>Giáng sinh diệu kỳ</h1>
         <a href="{{ url_for('home') }}">Về trang Giáng sinh</a>
+        <label id="bloom-control"><input id="experience-bloom" type="checkbox" disabled> Quầng sáng (bloom)</label>
         <p id="experience-status" role="status" aria-atomic="true">Đang tải cảnh 3D…</p>
         <noscript><p>Hãy bật JavaScript để xem cảnh 3D.</p></noscript>
     </header>
