@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giáng sinh diệu kỳ · Nền tuyết</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100svh;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            background: #0b1630;
+            color: #edf4ff;
+            font-family: system-ui, sans-serif;
+        }
+        header { padding: .875rem 1rem; }
+        h1 { margin: 0 0 .25rem; font-size: clamp(1.25rem, 3vw, 1.75rem); }
+        a { color: #ffe0ab; }
+        a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+        #experience-status { margin: .5rem 0 0; color: #cbd9ee; }
+        #experience-stage { position: relative; min-height: 55svh; }
+        #experience-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+        #experience-canvas:not([hidden]) { display: block; }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+            }
+        }
+    </script>
+</head>
+<body>
+    <header>
+        <h1>Giáng sinh diệu kỳ</h1>
+        <a href="{{ url_for('home') }}">Về trang Giáng sinh</a>
+        <p id="experience-status" role="status" aria-atomic="true">Đang tải cảnh 3D…</p>
+        <noscript><p>Hãy bật JavaScript để xem cảnh 3D.</p></noscript>
+    </header>
+    <main id="experience-stage" aria-label="Cảnh Giáng sinh 3D">
+        <canvas id="experience-canvas" role="img" aria-label="Cây thông Giáng sinh trên nền tuyết xanh, dưới bầu trời đêm" hidden></canvas>
+    </main>
+    <script type="module" src="{{ url_for('static', filename='experience.js') }}"></script>
+</body>
+</html>
