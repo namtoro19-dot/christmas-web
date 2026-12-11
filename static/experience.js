@@ -2,46 +2,22 @@ import { createChristmasTree, setupLighting } from "./christmas-scene.js";
 import { decorateTree, setFairyLightBrightness } from "./tree-decorations.js";
 import { createWinterWorld } from "./experience-world.js";
 import { createSnow } from "./experience-snow.js";
+import { createExperienceCamera } from "./experience-camera.js";
 
-const cameraTarget = [0, 1.55, 0];
-const landscapePosition = [-0.32, 2.63, 11.18];
-const portraitPosition = [6.1, 2.48, 7.65];
+const transitions = {
+    LOADING: ["WELCOME", "ERROR"],
+    WELCOME: ["INTRO", "EXPLORE", "ERROR"],
+    INTRO: ["EXPLORE"],
+    EXPLORE: [],
+    ERROR: [],
+};
 
-function frameTree(THREE, camera, bounds, aspect) {
-    const target = new THREE.Vector3(...cameraTarget);
-    // Khung ngang mở ra cả hai nhà. Khung dọc nhìn chéo để Nhà A vẫn thấy bên cây.
-    const portraitWeight = 1 - THREE.MathUtils.smoothstep(aspect, 0.66, 1.36);
-    const backward = new THREE.Vector3(...landscapePosition)
-        .lerp(new THREE.Vector3(...portraitPosition), portraitWeight).sub(target);
-    let distance = backward.length();
-    backward.normalize();
-
-    // Giữ FOV dọc tối đa 36° và FOV ngang tối đa 60° cho khung rất rộng.
-    const halfVertical = Math.min(Math.PI / 10, Math.atan(Math.tan(Math.PI / 6) / aspect));
-    const vertical = Math.tan(halfVertical) * 0.86;
-    const horizontal = vertical * aspect;
-    const right = new THREE.Vector3(0, 1, 0).cross(backward).normalize();
-    const up = new THREE.Vector3().crossVectors(backward, right);
-    const corner = new THREE.Vector3();
-
-    // Lùi camera theo góc nào của hộp bao cần nhiều chỗ nhất, kể cả khi màn hình hẹp.
-    for (const x of [bounds.min.x, bounds.max.x]) {
-        for (const y of [bounds.min.y, bounds.max.y]) {
-            for (const z of [bounds.min.z, bounds.max.z]) {
-                corner.set(x, y, z).sub(target);
-                const depth = corner.dot(backward);
-                const fit = Math.max(Math.abs(corner.dot(right)) / horizontal, Math.abs(corner.dot(up)) / vertical);
-                distance = Math.max(distance, depth + fit);
-            }
-        }
-    }
-
-    camera.fov = THREE.MathUtils.radToDeg(2 * halfVertical);
-    camera.aspect = aspect;
-    camera.position.copy(target).addScaledVector(backward, distance);
-    camera.lookAt(target);
-    camera.updateProjectionMatrix();
-}
+const messages = {
+    LOADING: "Đang tải cảnh 3D…",
+    WELCOME: "Cảnh 3D đã sẵn sàng.",
+    INTRO: "Đang dẫn mình vào làng…",
+    EXPLORE: "Mình có thể khám phá làng.",
+};
 
 function disposeScene(scene) {
     const resources = new Set();
@@ -65,9 +41,17 @@ export function mountExperience(canvas, status) {
     const { signal } = lifetime;
     const stage = canvas.parentElement;
     const bloomToggle = document.querySelector("#experience-bloom");
+    const startButton = document.querySelector("#experience-start");
+    const skipButton = document.querySelector("#experience-skip");
+    const resetButton = document.querySelector("#experience-reset");
+    const retryButton = document.querySelector("#experience-retry");
+    const inputHelp = document.querySelector("#experience-input");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const mobile = window.matchMedia("(max-width: 767px), (pointer: coarse)");
-    let THREE, scene, camera, renderer, bounds, bulbs, snow, observer;
+    let THREE, scene, camera, renderer, cameraRig, bulbs, snow, observer;
+    let phase = "LOADING";
+    let errorMessage = "";
+    let reloadOnRetry = false;
     let contextLost = false;
     let pageSuspended = false;
     let previousFrameTime = null;
@@ -80,11 +64,46 @@ export function mountExperience(canvas, status) {
     let manualBloom = false;
     let sampledFrames = 0;
     let fastFrames = 0;
+    let bloomUnavailable = false;
 
-    function showStatus(state, message) {
-        status.dataset.state = state;
-        status.textContent = message;
-        canvas.hidden = state !== "ready";
+    function updateUI() {
+        status.dataset.state = phase.toLowerCase();
+        const ready = phase === "WELCOME" || phase === "INTRO" || phase === "EXPLORE";
+        const exploring = phase === "EXPLORE";
+        let message = phase === "ERROR" ? errorMessage : messages[phase];
+        if (contextLost) message = "WebGL bị gián đoạn. Đang chờ khôi phục cảnh…";
+        else if (ready && bloomUnavailable) message += " Quầng sáng không khả dụng.";
+        if (status.textContent !== message) status.textContent = message;
+        startButton.hidden = phase !== "WELCOME";
+        skipButton.hidden = phase !== "WELCOME" && phase !== "INTRO";
+        resetButton.hidden = inputHelp.hidden = !exploring;
+        startButton.disabled = skipButton.disabled = resetButton.disabled = contextLost;
+        retryButton.hidden = phase !== "ERROR" && !contextLost;
+        bloomToggle.disabled = !ready || contextLost;
+        canvas.hidden = !ready || contextLost;
+        if (exploring) {
+            canvas.tabIndex = 0;
+            canvas.setAttribute("aria-describedby", inputHelp.id);
+        } else {
+            canvas.removeAttribute("tabindex");
+            canvas.removeAttribute("aria-describedby");
+        }
+    }
+
+    function transition(next) {
+        if (!transitions[phase].includes(next)) return false;
+        phase = next;
+        updateUI();
+        return true;
+    }
+
+    function explore() {
+        if (phase !== "WELCOME" && phase !== "INTRO") return;
+        cameraRig.enterExplore();
+        transition("EXPLORE");
+        cameraRig.setInputEnabled(canRender());
+        if (!canvas.hidden && !document.hidden) canvas.focus({ preventScroll: true });
+        if (reducedMotion.matches) draw();
     }
 
     function canRender() {
@@ -101,7 +120,8 @@ export function mountExperience(canvas, status) {
         releaseEffects();
         autoBloom = false;
         bloomToggle.checked = false;
-        showStatus("ready", `Three.js r${THREE.REVISION} · Bloom không khả dụng. Cảnh đang hiển thị ở chế độ thường.`);
+        bloomUnavailable = true;
+        updateUI();
     }
 
     async function loadEffects() {
@@ -112,9 +132,10 @@ export function mountExperience(canvas, status) {
                 throw new Error("Bloom requires a renderable floating-point color buffer");
             }
             const { createEffects } = await import("./experience-effects.js");
-            if (signal.aborted || !bloomToggle.checked || contextLost) return;
+            if (signal.aborted || !renderer || !bloomToggle.checked || contextLost) return;
             effects = createEffects(THREE, renderer, scene, camera);
-            showReady();
+            bloomUnavailable = false;
+            updateUI();
             draw();
         } catch {
             if (!signal.aborted && bloomToggle.checked) disableUnavailableBloom();
@@ -176,7 +197,7 @@ export function mountExperience(canvas, status) {
         snow.setDensity(compact);
         if (width !== renderWidth || height !== renderHeight || dpr !== renderer.getPixelRatio()) {
             renderer.setDrawingBufferSize(width, height, dpr);
-            frameTree(THREE, camera, bounds, width / height);
+            cameraRig.resize(width / height, phase);
             effects?.resize();
             renderWidth = width;
             renderHeight = height;
@@ -187,11 +208,13 @@ export function mountExperience(canvas, status) {
     function animate(time) {
         if (!canRender()) return;
         // Khung đầu sau khi quay lại tab giữ nguyên pha sáng của đèn.
-        const delta = previousFrameTime === null ? 0 : Math.min((time - previousFrameTime) / 1000, 0.1);
+        const frameDelta = previousFrameTime === null ? 0 : (time - previousFrameTime) / 1000;
+        const delta = Math.min(frameDelta, 0.1);
         previousFrameTime = time;
         elapsedSeconds += delta;
         setFairyLightBrightness(bulbs, elapsedSeconds);
         snow.update(delta);
+        if (phase === "INTRO" && cameraRig.updateIntro(frameDelta)) explore();
         sampleDefaultBloom(delta);
         draw();
     }
@@ -199,7 +222,9 @@ export function mountExperience(canvas, status) {
     function syncRendering() {
         if (!renderer) return;
         previousFrameTime = null;
-        renderer.setAnimationLoop(canRender() && !reducedMotion.matches ? animate : null);
+        const visible = canRender();
+        cameraRig?.setInputEnabled(phase === "EXPLORE" && visible);
+        renderer.setAnimationLoop(visible && !reducedMotion.matches ? animate : null);
     }
 
     function resume() {
@@ -207,22 +232,32 @@ export function mountExperience(canvas, status) {
         syncRendering();
     }
 
-    function dispose() {
-        if (signal.aborted) return;
-        lifetime.abort();
+    function releaseScene() {
         observer?.disconnect();
         renderer?.setAnimationLoop(null);
+        cameraRig?.dispose();
         releaseEffects();
         if (scene) disposeScene(scene);
         renderer?.dispose();
+        renderer = scene = cameraRig = undefined;
+    }
+
+    function dispose() {
+        if (signal.aborted) return;
+        lifetime.abort();
+        releaseScene();
         bloomToggle.checked = false;
         bloomToggle.disabled = true;
         canvas.hidden = true;
         disposeActiveExperience = undefined;
     }
 
-    function showReady() {
-        showStatus("ready", `Cảnh 3D đã sẵn sàng (Three.js r${THREE.REVISION}).`);
+    function showError(message, reload = false) {
+        releaseScene();
+        errorMessage = message;
+        reloadOnRetry = reload;
+        transition("ERROR");
+        retryButton.focus({ preventScroll: true });
     }
 
     async function initialize() {
@@ -230,18 +265,24 @@ export function mountExperience(canvas, status) {
             THREE = await import("three");
         } catch {
             if (!signal.aborted) {
-                dispose();
-                showStatus("error", "Không tải được Three.js. Hãy kiểm tra kết nối rồi tải lại trang.");
+                showError("Không tải được Three.js. Kiểm tra kết nối rồi chọn Thử lại.", true);
             }
+            return;
+        }
+        if (signal.aborted) return;
+        let OrbitControls;
+        try {
+            ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
+        } catch {
+            if (!signal.aborted) showError("Không tải được điều khiển camera. Kiểm tra kết nối rồi chọn Thử lại.", true);
             return;
         }
         if (signal.aborted) return;
 
         try {
             const context = canvas.getContext("webgl2", { antialias: true });
-            if (!context) {
-                dispose();
-                showStatus("error", "Trình duyệt hoặc thiết bị này không thể mở WebGL 2.");
+            if (!context || context.isContextLost()) {
+                showError("Trình duyệt hoặc thiết bị này không thể mở WebGL 2.", Boolean(context));
                 return;
             }
 
@@ -262,7 +303,10 @@ export function mountExperience(canvas, status) {
             star.material.emissiveIntensity = 2.2;
             bulbs.material.emissive.multiplyScalar(2.2);
             scene.add(tree); // Gốc của nhóm cây là (0, 0, 0), trùng với mặt tuyết.
-            bounds = new THREE.Box3().setFromObject(tree);
+            const bounds = new THREE.Box3().setFromObject(tree);
+            cameraRig = createExperienceCamera(THREE, OrbitControls, camera, canvas, bounds, () => {
+                if (reducedMotion.matches) draw();
+            });
             setupLighting(THREE, scene);
             scene.add(createWinterWorld(THREE));
             snow = createSnow(THREE);
@@ -271,26 +315,30 @@ export function mountExperience(canvas, status) {
             setFairyLightBrightness(bulbs, 0);
 
             canvas.addEventListener("webglcontextlost", (event) => {
+                if (!renderer) return;
                 event.preventDefault();
                 contextLost = true;
                 syncRendering();
                 releaseEffects();
-                showStatus("loading", "WebGL bị gián đoạn. Đang chờ trình duyệt khôi phục cảnh…");
+                updateUI();
             }, { signal });
             canvas.addEventListener("webglcontextrestored", () => {
+                if (!renderer) return;
                 contextLost = false;
                 renderer.info.autoReset = false;
                 renderWidth = 0; // Đồng bộ lại drawing buffer sau khi renderer vừa khôi phục.
-                showReady();
+                updateUI();
                 resume();
                 loadEffects();
             }, { signal });
             reducedMotion.addEventListener("change", () => {
+                if (!renderer) return;
                 snow.points.visible = !reducedMotion.matches;
                 if (reducedMotion.matches) {
                     elapsedSeconds = 0;
                     setFairyLightBrightness(bulbs, 0);
-                    draw();
+                    if (phase === "INTRO") explore();
+                    else draw();
                 }
                 syncRendering();
             }, { signal });
@@ -306,16 +354,15 @@ export function mountExperience(canvas, status) {
                     loadEffects();
                 } else {
                     releaseEffects();
-                    showReady();
+                    bloomUnavailable = false;
+                    updateUI();
                     draw();
                 }
             }, { signal });
-            bloomToggle.disabled = false;
-            showReady();
+            transition("WELCOME");
             resume();
         } catch {
-            dispose();
-            showStatus("error", "Không khởi tạo được cảnh 3D. Hãy thử tải lại trang.");
+            showError("Không khởi tạo được cảnh 3D. Hãy chọn Thử lại.");
         }
     }
 
@@ -332,7 +379,30 @@ export function mountExperience(canvas, status) {
         pageSuspended = false;
         resume();
     }, { signal });
-    showStatus("loading", "Đang tải cảnh 3D…");
+    startButton.addEventListener("click", () => {
+        if (phase !== "WELCOME" || contextLost) return;
+        if (reducedMotion.matches) explore();
+        else if (transition("INTRO")) {
+            cameraRig.startIntro();
+            previousFrameTime = null;
+            skipButton.focus({ preventScroll: true });
+        }
+    }, { signal });
+    skipButton.addEventListener("click", () => {
+        if (!contextLost) explore();
+    }, { signal });
+    resetButton.addEventListener("click", () => {
+        if (canRender() && phase === "EXPLORE") cameraRig.resetView();
+    }, { signal });
+    retryButton.addEventListener("click", () => {
+        if (contextLost || (phase === "ERROR" && reloadOnRetry)) location.reload();
+        else if (phase === "ERROR") mountExperience(canvas, status);
+    }, { signal });
+    canvas.addEventListener("keydown", (event) => {
+        if (phase !== "EXPLORE" || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (cameraRig.useKey(event.key)) event.preventDefault();
+    }, { signal });
+    updateUI();
     initialize();
     return dispose;
 }

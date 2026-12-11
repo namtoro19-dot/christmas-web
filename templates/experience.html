@@ -24,6 +24,10 @@
         #experience-stage { position: relative; min-height: 55svh; }
         #experience-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
         #experience-canvas:not([hidden]) { display: block; }
+        #experience-canvas:focus-visible { outline: 2px solid #ffe0ab; outline-offset: -3px; }
+        #experience-actions { position: absolute; z-index: 1; margin: .75rem; max-width: 30rem; }
+        #experience-actions button { font: inherit; margin: 0 .25rem .25rem 0; }
+        #experience-input { font-size: .875rem; margin: .25rem 0 0; }
     </style>
     <script type="importmap">
         {
@@ -44,6 +48,13 @@
     </header>
     <main id="experience-stage" aria-label="Cảnh Giáng sinh 3D">
         <canvas id="experience-canvas" role="img" aria-label="Cây thông Giáng sinh bên lối tuyết, giữa rừng thông và làng gỗ dưới bầu trời đêm" hidden></canvas>
+        <div id="experience-actions">
+            <button id="experience-start" type="button" hidden>Bắt đầu phép màu</button>
+            <button id="experience-skip" type="button" hidden>Bỏ qua</button>
+            <button id="experience-reset" type="button" hidden>Đặt lại góc nhìn</button>
+            <button id="experience-retry" type="button" hidden>Thử lại</button>
+            <p id="experience-input" hidden>Kéo chuột hoặc một ngón để xoay. Cuộn hoặc chụm hai ngón để thu phóng. Khi chọn khung 3D bằng Tab, dùng phím mũi tên và +/−.</p>
+        </div>
     </main>
     <script type="module" src="{{ url_for('static', filename='experience.js') }}"></script>
 </body>
