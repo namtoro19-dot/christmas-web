@@ -1,4 +1,4 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, send_from_directory
 import os
 
 app = Flask(__name__)  # khởi tạo app
@@ -17,6 +17,11 @@ def lab_3d():
 @app.route("/experience")
 def experience():
     return render_template("experience.html")
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return send_from_directory(app.static_folder, "favicon.ico", mimetype="image/vnd.microsoft.icon")
 
 
 if __name__ == "__main__":  # chạy sever Flask, lắng nghe trên tất cả các địa chỉ IP của máy chủ và sử dụng cổng được chỉ định trong biến môi trường PORT hoặc mặc định là 5000

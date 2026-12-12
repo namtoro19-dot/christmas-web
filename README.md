@@ -1,137 +1,144 @@
 # Christmas Magic 2.0
 
-Christmas Magic 2.0 là một trang Giáng sinh nhỏ chạy bằng Flask. Khi bấm cây thông, cây rung, lời chúc `Merry Christmas! 🎄💚` hiện dần và Santa xuất hiện. Đèn nhấp nháy và tuyết rơi ngay khi mở trang.
+Christmas Magic là dự án học phát triển web và đồ họa 3D trên Flask. Trang Giáng sinh ban đầu, phòng thử Three.js và trải nghiệm điện ảnh có route riêng để mình có thể học từng phần.
 
-Phòng thử `/lab/3d` là trang riêng để học Three.js. Mình có thể quan sát cây thông 3D, xoay camera và thử các cách điều khiển mà vẫn giữ trang `/` làm bản Foundation.
-
-## Cấu trúc dự án
-
-```text
-app.py
-templates/
-├── index.html
-└── lab_3d.html
-static/
-├── style.css
-├── script.js
-├── lab-3d.js
-├── christmas-scene.js
-├── tree-decorations.js
-└── lab-camera.js
-qr.py
-requirements.txt
-runtime.txt
-render.yaml
-README.md
-```
-
-| File | Vai trò |
+| Route | Trải nghiệm |
 | --- | --- |
-| `app.py` | Khởi động Flask và dùng `render_template()` cho hai route `/` và `/lab/3d`. |
-| `templates/index.html` | HTML mô tả các phần tử trên trang, gồm cây thông, đèn, chỗ hiện lời chúc và Santa. Template dùng `url_for()` để tạo đường dẫn tới CSS và JavaScript. |
-| `static/style.css` | CSS đặt màu, bố cục và các animation như cây rung, ngôi sao phát sáng, đèn nhấp nháy và tuyết rơi. |
-| `static/script.js` | JavaScript xử lý thao tác bấm cây, gõ lại lời chúc, làm Santa xuất hiện và tạo hoặc xóa bông tuyết theo thời gian. |
-| `templates/lab_3d.html` | Canvas, thông báo, nút điều khiển và import map của phòng thử 3D. |
-| `static/lab-3d.js` | Nạp Three.js và OrbitControls, ghép cảnh và quản lý render, resize, đổi tab và khôi phục WebGL. |
-| `static/christmas-scene.js` | Tạo thân, ba tầng tán và bốn đèn của cảnh. Có thể import để dựng cảnh mới mà không khởi động lab. |
-| `static/tree-decorations.js` | Tạo sao, quả châu và bóng đèn. Hai nhóm hình cầu dùng `InstancedMesh`. |
-| `static/lab-camera.js` | Thiết lập vùng nhìn quanh cây, giới hạn thu phóng và kết nối OrbitControls với bàn phím và các nút của lab. |
-| `qr.py` | Script tùy chọn tạo ảnh `noel_qr.png`. |
-| `requirements.txt` | Khai báo Flask cho ứng dụng web. |
-| `runtime.txt`, `render.yaml` | File liên quan đến triển khai. `runtime.txt` ghi Python 3.13.4, còn `render.yaml` đang trống. |
+| `/` | Trang Foundation. Bấm cây thông để gõ lời chúc `Merry Christmas! 🎄💚` và gọi Santa. Đèn nhấp nháy và tuyết rơi khi mở trang. |
+| `/lab/3d` | Phòng thử cây thông 3D có camera xoay, thu phóng, đặt lại góc nhìn và tùy chọn tự xoay. |
+| `/experience` | Làng mùa đông có cây thông, hai nhà gỗ, rừng, lối tuyết, sương và bloom tùy chọn. Camera mở đầu bằng một đoạn quay, rồi bàn giao cho người xem. |
 
-## Cài đặt trên Windows
+## Cài đặt và chạy trên Windows
 
-Mở PowerShell trong thư mục chứa `app.py`. Dự án dùng Python 3. Milestone Foundation được kiểm tra với Python 3.14.2 và Flask 3.1.2. `requirements.txt` hiện khai báo Flask mà chưa cố định phiên bản.
+Mở PowerShell trong thư mục có `app.py`. Bản kiểm thử 03.7 dùng **Python 3.14.2**, **Flask 3.1.2** và **Three.js 0.187.0 (r187)**. `requirements.txt` khai báo Flask chưa ghim phiên bản. Để đối chiếu với phiên bản Flask đã thử, dùng dòng cài có phiên bản trong khối bên dưới. Các gói phụ thuộc gián tiếp vẫn do pip chọn.
 
 ```powershell
 py --version
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Thư mục `.venv/` chứa Python và các gói dùng riêng cho dự án. Các lệnh bên dưới gọi trực tiếp Python trong đó nên mình có thể chạy ngay trong PowerShell.
-
-### Chạy Flask bình thường
-
-```powershell
+# Khi cần tái tạo đúng phiên bản Flask đã thử
+.\.venv\Scripts\python.exe -m pip install "Flask==3.1.2"
 .\.venv\Scripts\python.exe -B app.py
 ```
 
-Mở **http://127.0.0.1:5000/** để xem trang Giáng sinh hoặc **http://127.0.0.1:5000/lab/3d** để vào phòng thử. Nhấn `Ctrl+C` trong PowerShell để dừng server. Nếu cần dùng cổng khác, đặt `$env:PORT = '5001'` trước khi chạy và mở địa chỉ với cổng tương ứng. Dùng `Remove-Item Env:PORT` để quay về cổng mặc định trong phiên PowerShell đó.
+Nếu Flask đã có trong môi trường của Python Launcher, mình có thể chạy `py -B app.py`. Mở `http://127.0.0.1:5000/experience`, hoặc đổi đường dẫn sang `/` và `/lab/3d`. Nhấn `Ctrl+C` để dừng server. Để đổi cổng khi chạy `app.py`, đặt `$env:PORT = '5001'` trước khi chạy, rồi dùng `Remove-Item Env:PORT` để xóa thiết lập đó trong phiên PowerShell.
 
-Nếu Flask đã có sẵn trong môi trường của Python Launcher, mình cũng có thể dùng `py -B app.py`.
-
-### Chạy Flask ở chế độ debug
-
-Dừng server đang chạy, sau đó chạy lệnh sau để bật thông tin gỡ lỗi và tự khởi động lại khi sửa mã Python.
+### Flask debug trong lúc phát triển
 
 ```powershell
 .\.venv\Scripts\python.exe -B -m flask --app app run --debug
 ```
 
-Lệnh debug dùng cổng 5000 theo mặc định. Có thể thêm `--port 5001` nếu cổng 5000 đang bận. Nếu Flask đã có trong môi trường của Python Launcher, dùng `py -B -m flask --app app run --debug`. Sau khi sửa HTML, CSS hoặc JavaScript, tải lại trang để xem thay đổi.
+Lệnh debug tự tải lại khi sửa Python. Thêm `--port 5001` nếu cổng mặc định đang bận. Khi chỉ sửa HTML, CSS hoặc JavaScript, tải lại trang trong trình duyệt. `runtime.txt` vẫn ghi Python 3.13.4 cho cấu hình triển khai hiện có.
 
 ### Tạo ảnh QR tùy chọn
-
-Hai gói `qrcode` và Pillow phục vụ việc tạo ảnh QR. Cài cả hai qua tùy chọn `qrcode[pil]` nếu mình cần chạy script này.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install "qrcode[pil]"
 .\.venv\Scripts\python.exe -B qr.py
 ```
 
-Script ghi file `noel_qr.png` vào thư mục hiện tại. Mã QR chứa `http://127.0.0.1:5000`, nên địa chỉ trong mã trỏ về chính thiết bị đang quét.
+`qr.py` dùng `qrcode` và Pillow để tạo `noel_qr.png`. Địa chỉ `http://127.0.0.1:5000` trong QR trỏ về chính thiết bị đang quét. Hai gói này chỉ cần khi tạo QR.
 
-## Foundation
+## Kiến trúc và trách nhiệm của các file
 
-| Milestone | Kết quả |
+| File | Vai trò |
 | --- | --- |
-| 01.1 | Sửa cú pháp ghi chú để Flask chạy lại. |
-| 01.2 | Chuyển HTML sang template Flask. |
-| 01.3 | Chuyển CSS sang stylesheet trong `static/`. |
-| 01.4 | Chuyển JavaScript sang file trong `static/` và giữ các tương tác hiện có. |
-| 01.5 | Hoàn tất kiểm tra hồi quy với checkpoint `a3a431d` ở 1280 × 800 và 390 × 844, rồi ghi lại cách chạy trên Windows. |
+| `app.py` | Flask dựng ba trang và phục vụ `/favicon.ico`. |
+| `templates/index.html`, `static/style.css`, `static/script.js` | Bố cục, trang trí và tương tác của Foundation. |
+| `templates/lab_3d.html`, `static/lab-3d.js`, `static/lab-camera.js` | Import map, renderer, vòng đời và điều khiển riêng của phòng thử. |
+| `static/christmas-scene.js`, `static/tree-decorations.js` | Cây thông, bốn đèn, sao, 24 quả châu và 60 bóng đèn dùng chung ở hai cảnh 3D. |
+| `templates/experience.html`, `static/experience.css` | Canvas và lớp giao diện HTML của Cinematic, gồm màn chào, điều khiển, hộp thoại và thông báo lỗi. |
+| `static/experience.js` | Nạp thư viện, ghép scene, đổi trạng thái, điều phối một vòng render và dọn dẹp mỗi phiên. |
+| `static/experience-camera.js` | Đường quay 6,5 giây, canh khung khi resize, khoảng an toàn camera và bàn giao sang OrbitControls. |
+| `static/experience-world.js` | Nền và lối đi tuyết, 32 cây rừng theo seed, hai nhà và vùng dành cho quà sau này. |
+| `static/experience-snow.js` | Một `Points` dùng mảng số có sẵn và tái sử dụng các hạt tuyết. |
+| `static/experience-effects.js` | Các pass bloom tùy chọn và quyền sở hữu render target của chúng. |
+| `static/favicon.ico`, `tests/test_smoke.py` | Icon cây thông tự vẽ và kiểm thử smoke chạy bằng Flask cùng `unittest`. |
 
-Để tự kiểm tra, mở **DevTools → Network**, bật **Disable cache** và tải lại trang. Trang `/`, `style.css` và `script.js` sẽ trả về HTTP `200` trong lần tải đó. Bấm cây thông lần nữa trong lúc lời chúc đang gõ rồi tải lại trang để kiểm tra việc đặt lại trạng thái. Có thể dùng chế độ mô phỏng thiết bị trong DevTools để thử chiều rộng 390 px.
+## Hành trình Cinematic và điều khiển
 
-## 3D Magic
+1. **Đang tải → Chào mừng.** Đợi trang tải rồi chọn **Bắt đầu phép màu**. Nút **Bỏ qua** vào thẳng góc khám phá.
+2. **Intro → Khám phá.** Camera tiến vào làng khoảng 6,5 giây. Bỏ qua và kết thúc tự nhiên dùng cùng góc khám phá theo viewport.
+3. **Khám phá.** Kéo chuột hoặc một ngón để xoay, cuộn hoặc chụm hai ngón để thu phóng. Dùng Tab để chọn canvas, sau đó dùng phím mũi tên và `+`/`−`. HUD có các nút tương ứng và **Đặt lại** phục hồi góc khám phá.
+4. **Cài đặt.** Bật hoặc tắt **Quầng sáng (bloom)**. `Escape` đóng hộp thoại, rồi focus trở về nút **Cài đặt**. **Trang chủ** trở về `/`.
 
-| Milestone | Kết quả |
+Khi bật giảm chuyển động trong hệ điều hành hoặc DevTools, **Bắt đầu** đưa thẳng vào khám phá, tuyết chuyển động tắt và đèn sáng đều. Camera thủ công vẫn dùng được. Intro tạm dừng khi tab ẩn hoặc mất WebGL context. Nếu có lỗi tải thư viện, chọn **Thử lại** hoặc **Về trang chủ**.
+
+Trang dùng DPR tối đa `1,5` trên desktop và `1,25` trên mobile. Bloom mặc định tắt trên mobile. Trên desktop, trang thử tự bật khi nhịp khung đủ nhanh và đánh giá lại sau khi hiệu ứng chạy. Lựa chọn tay luôn được ưu tiên. Khi addon bloom lỗi, cảnh tiếp tục vẽ trực tiếp.
+
+Hai trang 3D cần trình duyệt hỗ trợ **WebGL 2** và import map. Three.js và các addon dùng đúng `0.187.0` trên jsDelivr. Lần tải nguội cần truy cập CDN. Chế độ `/experience?debug=1` ghi revision và giới hạn kích thước texture vào Console. Thông tin này chỉ xuất hiện khi bật chế độ debug.
+
+## Các mốc đã xây dựng
+
+**Foundation 01.1–01.5** khôi phục Flask, tách HTML, CSS và JavaScript, rồi chạy hồi quy với `a3a431d`. **3D Magic 02.0–02.6** chọn CDN, dựng lab từ khối lập phương đến cây đã trang trí, thêm điều khiển và kiểm tra vòng đời. Lab từng đo 7 lệnh vẽ, 8.088 tam giác và trung vị 16,4 ms giữa các khung trên Chrome headless trong phép thử 02.6.
+
+| Cinematic | Kết quả |
 | --- | --- |
-| 02.0 | Chốt Foundation và chọn Three.js qua CDN. |
-| 02.1 | Tạo lab riêng tại `/lab/3d` và kiểm tra khối lập phương xoay. |
-| 02.2 | Dựng cây thông bằng một thân trụ và ba tầng nón. |
-| 02.3 | Thêm vật liệu nhám, bốn đèn và nền tối. |
-| 02.4 | Thêm sao vàng, 24 quả châu và 60 bóng đèn. |
-| 02.5 | Thêm OrbitControls, tự xoay, đặt lại góc nhìn và điều khiển bằng bàn phím. |
-| 02.6 | Tách mã tạo cảnh, xử lý đổi tab và WebGL context loss, rồi đối chiếu lại với 02.5. |
+| 03.0 | Chốt kiến trúc và bố cục cảnh. |
+| 03.1 | Tạo `/experience`, nền tuyết và bóng tiếp xúc. |
+| 03.2 | Thêm rừng, hai nhà gỗ và đường tuyết. |
+| 03.3 | Thêm 720 hạt tuyết trên desktop và 300 trên mobile. |
+| 03.4 | Thêm sương, tone mapping và bloom tùy chọn. |
+| 03.5 | Thêm intro, bỏ qua, giảm chuyển động và camera khám phá. |
+| 03.6 | Hoàn thiện giao diện toàn viewport, HUD và Cài đặt. |
+| 03.7 | Kiểm thử tích hợp, sửa favicon, giảm lần vẽ dư khi resize và ghi lại cách đo. |
 
-Lab dùng Three.js **0.187.0 (r187)** và addon **OrbitControls** cùng phiên bản trên jsDelivr. Import map trong template chỉ đường dẫn cho trình duyệt. Chạy Flask như phần trên. Để mở lab lần đầu khi thư viện chưa có trong bộ nhớ đệm, trình duyệt cần truy cập được CDN và hỗ trợ WebGL 2.
+## Kiểm thử có thể chạy lại
 
-### Điều khiển camera
+Kiểm thử **tự động trong repo** dùng Flask test client, không cần khởi động server hay tải CDN. Ba test kiểm tra các route, tài nguyên riêng của mỗi trang, MIME và cấu trúc đầu file ICO.
 
-- Chuột trái hoặc kéo một ngón để xoay. Cuộn bánh xe hoặc chụm/tách hai ngón để thu phóng.
-- Dùng **Tab** để chọn canvas rồi nhấn các phím mũi tên để xoay, **+** hoặc **−** để thu phóng. Các nút bên dưới canvas cũng dùng được bằng **Tab** và **Enter**.
-- Bắt đầu điều khiển sẽ tắt **Tự xoay**. Nhấn nút đó để bật lại. **Đặt lại góc nhìn** khôi phục góc mở đầu và để camera ở chế độ điều khiển tay.
-- Khi hệ thống bật giảm chuyển động, camera bỏ tự xoay và quán tính, bóng đèn sáng đều. Thao tác tay vẫn dùng được. Lab tạm dừng vẽ ở tab ẩn và tiếp tục khi mình quay lại, bỏ qua thời gian đã tạm dừng.
+```powershell
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+```
 
-### Đo hiệu năng
+Kiểm tra **thủ công trong trình duyệt** bằng Chrome có DevTools. Dùng hồ sơ sạch khi cần đối chiếu console. Bộ kiểm Chrome qua DevTools Protocol và ảnh đo dùng thư mục tạm trong lượt review, còn repo giữ smoke test nhỏ ở trên.
 
-| Chrome chạy ẩn trên Windows | Lượt vẽ mỗi khung 02.5 → 02.6 | Tam giác mỗi khung 02.5 → 02.6 | Khoảng cách trung vị giữa khung 02.5 → 02.6 |
-| --- | ---: | ---: | ---: |
-| 1280 × 800, DPR 1 | 7 → 7 | 8.088 → 8.088 | 16,4 → 16,4 ms |
-| 390 × 844 giả lập, DPR giới hạn ở 2 | 7 → 7 | 8.088 → 8.088 | 16,4 → 16,4 ms |
+| Phần | Cách kiểm tra |
+| --- | --- |
+| Foundation và lab | Kiểm tra lời chúc, bấm lặp, Santa, đèn, tuyết và camera lab. Trong Network, `/` chỉ tải tài nguyên Foundation. |
+| Cinematic | Chạy hết intro, rồi tải lại để thử bỏ qua. Xoay và zoom bằng chuột, phím và giả lập cảm ứng. Thử Đặt lại và Trang chủ. |
+| Giao diện | Thử `1280 × 800`, `390 × 844`, `844 × 390`, `320 × 568`. Kiểm tra 44 px vùng bấm, Tab, focus và Escape. Thử đổi chiều và chiều cao trình duyệt. |
+| Vòng đời | Bật giảm chuyển động trước và giữa intro, đổi tab, tải lại và thử Retry sau lỗi. DevTools Network có thể chặn riêng `three.module.js` rồi bỏ chặn để thử Retry. Chặn `UnrealBloomPass.js` để kiểm tra fallback. |
+| Mạng | Mở Network, bật Disable cache rồi tải lại. Các stylesheet trả `text/css`. `/favicon.ico` trả HTTP 200 và `image/vnd.microsoft.icon`. |
+| Hiệu năng | Trong Performance, ghi từ lúc tải lại để thấy lần tải nguội. Sau đó ghi lúc bật bloom lần đầu, tắt rồi bật lại, và ở góc **Đặt lại**. Ghi viewport, DPR, backend và trạng thái bloom với từng lần đo. |
 
-Mỗi lượt lấy 120 khung khi lab đang hiển thị, sau khi đưa camera về góc mở đầu. Lượt vẽ và tam giác lấy từ `renderer.info.render`. Khoảng cách giữa các khung phản ánh phiên Chrome và nhịp làm mới trong phép thử này. Hai ảnh kiểm tra riêng ở cùng góc camera, bật giảm chuyển động, khớp từng pixel.
+## Hiệu năng 03.7
 
-## Hạn chế hiện tại
+Đo bằng Chrome `158.0.8127.109` headless trên Windows với **RTX 4050 qua ANGLE/D3D11** và **SwiftShader qua ANGLE/Vulkan**. Desktop `1280 × 800` dùng DPR `1,5` và buffer `1920 × 1200`. Mobile giả lập `390 × 844` dùng DPR `1,25` và buffer `487 × 1055`. Mỗi cấu hình có hai lượt đo với cùng viewport, đường camera và chuỗi thao tác. Bảng ghi trung vị / p95 khoảng giữa các khung, tính bằng ms. Cột Khám phá gồm các thao tác xoay nhỏ lặp lại ở cả hai chế độ bloom.
 
-- `/favicon.ico` có thể trả về HTTP `404`. Trang Foundation cũng có số đo `window.innerWidth` ban đầu lệch khỏi chiều rộng viewport trong Chrome mobile giả lập.
-- Lab hiện thông báo khi WebGL bị gián đoạn và vẽ lại nếu trình duyệt khôi phục được ngữ cảnh. Nếu cảnh vẫn trống sau đó, tải lại trang.
-- Phạm vi hồi quy gồm Chrome desktop và mobile giả lập. Điện thoại thật, các trình duyệt khác, bộ nhớ GPU khi mở lab trong thời gian dài và cấu hình production chưa được kiểm thử ở milestone này.
-- Lab dùng vòng đời của một trang Flask độc lập. Nếu Milestone 03 thay cảnh nhiều lần trong cùng một trang, cần xác định cách tháo listener và giải phóng controls, renderer, geometry và material.
+| Backend · viewport · bloom | Chào mừng | Intro | Khám phá | Cài đặt |
+| --- | ---: | ---: | ---: | ---: |
+| RTX · desktop · tắt | 6,9 / 7,1 | 6,9 / 7,0 | 6,9 / 7,0 | 6,9 / 7,1 |
+| RTX · desktop · bật | 6,9 / 7,0 | 6,9 / 7,0 | 6,9 / 7,1 | 6,9 / 7,0 |
+| RTX · mobile · tắt | 6,9 / 7,1 | 6,9 / 7,1 | 6,9 / 7,1 | 6,9 / 7,1 |
+| RTX · mobile · bật | 6,9 / 7,1 | 6,9 / 7,1 | 6,9 / 7,1 | 6,9 / 7,1 |
+| SwiftShader · desktop · tắt | 90,2 / 118,0 | 90,3 / 104,1 | 96,55 / 118,1 | 104,2 / 114,8 |
+| SwiftShader · desktop · bật | 256,55 / 297,3 | 260,2 / 279,0 | 254,45 / 322,5 | 247,5 / 260,3 |
+| SwiftShader · mobile · tắt | 32,8 / 46,6 | 32,9 / 39,9 | 35,35 / 53,7 | 32,9 / 39,9 |
+| SwiftShader · mobile · bật | 78,55 / 135,1 | 79,5 / 98,5 | 80,5 / 223,5 | 83,35 / 103,0 |
 
-## Milestone 03 — Cinematic Christmas
+| Khám phá · bloom | Lệnh vẽ cảnh / tổng | Tam giác / điểm | CPU RTX trung vị / p95 | GPU RTX trung vị / p95 · số mẫu |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop · tắt | 46 / 46 | 12.174 / 720 | 0,5 / 0,7 ms | 3,54 / 4,67 ms · 112 |
+| Desktop · bật | 46 / 60 | 12.188 / 720 | 0,8 / 1,1 ms | 4,20 / 5,63 ms · 115 |
+| Mobile · tắt | 30 / 30 | 11.996 / 300 | 0,5 / 0,8 ms | 3,36 / 5,50 ms · 114 |
+| Mobile · bật | 30 / 44 | 12.010 / 300 | 0,7 / 1,0 ms | 3,64 / 5,71 ms · 115 |
 
-Bước đề xuất là phác thảo trình tự mở cảnh, sau đó thử từng phần trong một trang riêng dùng lại cây, đèn và trang trí hiện có. Giữ `/lab/3d` làm mốc đối chiếu và kiểm tra nhu cầu giảm chuyển động ngay từ bản thử đầu tiên.
+Frame interval là khoảng giữa hai khung do trình duyệt báo. Timer WebGL trên RTX đo GPU riêng, với 112–115 mẫu hợp lệ ở Khám phá và 114 ở Chào mừng mỗi cấu hình. Các lượt RTX này ghi nhận 0 lần disjoint. CPU là thời gian callback trên luồng chính, gồm phần gửi lệnh tới driver. SwiftShader trong bảng chỉ báo nhịp khung phần mềm. Khi giảm chuyển động, trang dừng vòng render và không gửi điểm tuyết. Mỗi cấu hình có 9–10 mẫu GPU từ các lượt vẽ tĩnh theo yêu cầu, nên chỉ dùng để xác nhận render theo thao tác.
+
+**Tải nguội và bật bloom.** Lần đầu đến khung tĩnh đầu tiên ở desktop mất khoảng `1,49 s` trên hồ sơ RTX mới và `0,95 s` trên hồ sơ SwiftShader mới. Lượt này dùng giảm chuyển động và tắt bloom để tách riêng thời gian nạp cảnh. Những lần điều hướng với cache HTTP tắt vẫn dao động theo mạng và trạng thái trình duyệt. Trên RTX desktop, bật bloom lần đầu mất `278–571 ms` từ lúc yêu cầu đến khi lệnh vẽ đầu trả về, với `191–489 ms` nằm trong lần gửi khung đầu. Bật lại cùng trang mất `70–73 ms`. Mobile giả lập trên RTX lần đầu mất `255–259 ms`, bật lại `67–81 ms`. SwiftShader desktop lần đầu mất `478–501 ms`, bật lại `315–410 ms`. Một lượt SwiftShader mobile chờ addon hơn 6 giây, nên thời gian tải và chi phí của khung đầu được ghi riêng.
+
+Phép đếm lệnh WebGL riêng trên RTX ghi 13 lời gọi `texImage2D` ở cả lần bật đầu và lần bật lại, cùng 17 và 9 lượt `linkProgram` tương ứng. Các bộ đếm xác nhận có việc dựng texture và chương trình shader, còn phần khựng đồng bộ chưa được quy toàn bộ cho một lệnh cụ thể. Một lượt đo SwiftShader mobile bật bloom bị timeout trong chuỗi dài. Bảng dùng hai lượt đo lại riêng đã hoàn tất.
+
+**So với checkpoint 03.6.** Khám phá desktop tắt bloom đo `6,9 / 7,1 ms` trên RTX ở checkpoint và `6,9 / 7,0 ms` ở 03.7. Số lệnh vẽ mỗi khung giữ ở 46. Đẩy 12 sự kiện resize cùng kích thước từng tạo thêm 12 lượt vẽ, nay tạo 0 lượt. Khi kích thước đổi thật, canvas và camera vẫn cập nhật. Ngân sách giữ ở 60 lệnh vẽ và 60.000 tam giác cho desktop, 35 lệnh và 30.000 tam giác cho mobile. Bloom thêm 14 lượt vẽ xử lý ảnh. Mobile bật thủ công lên 44 lệnh, vượt ngân sách 9 lệnh, nên mặc định tiếp tục tắt.
+
+**Độ ổn định.** Một lượt RTX desktop chạy `300,3 giây` với 61 chu kỳ mở/đóng Cài đặt, bật/tắt bloom, xoay và đặt lại camera. Sau khởi động, bộ đếm geometry / texture / shader program ổn định ở `15 / 3 / 16` khi tắt và `16 / 16 / 25` khi bật. Lượt kiểm đếm 31 lần hủy composer, mỗi lần giải phóng đúng một lượt cho 25 tài nguyên được theo dõi. Lỗi dựng composer giả lập vẫn giữ render trực tiếp. Thử lại nhiều lần trong cùng trang để lại một bộ điều khiển camera và một vòng render. Các số là bộ đếm tài nguyên của renderer, chưa có phép đo VRAM hoặc heap toàn tiến trình.
+
+## Hạn chế và chương tiếp theo
+
+- Phép thử mobile hiện dùng mô phỏng viewport và cảm ứng của Chrome. Chưa đo trên điện thoại thật, chưa kiểm năng lượng, nhiệt độ hoặc độ mượt trên phần cứng mobile.
+- SwiftShader render bằng phần mềm và bloom làm nhịp khung chậm rõ trong phép thử này. CDN mất kết nối vẫn có thể chặn lần tải đầu. Nguồn cảnh báo `onboarding.js` trong Cốc Cốc chưa được xác định.
+- Số đối tượng và sự kiện giải phóng giúp kiểm tra vòng đời. Chúng không đo bộ nhớ toàn tiến trình hoặc VRAM, và một lượt kiểm ngắn chỉ cho thấy hành vi trong khoảng đã quan sát.
+- Phần giải phóng bloom dựa trên các trường nội bộ của đúng r187. Cần đối chiếu và chạy lại kiểm thử vòng đời nếu sau này đổi phiên bản Three.js.
+- Chương **Interactive Gift** dự kiến cho người xem tìm và mở một món quà trong làng. Phần tiếp theo sẽ cần phối hợp thao tác chọn vật trong scene, focus, giảm chuyển động và trạng thái quay lại khám phá.

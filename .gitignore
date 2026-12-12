@@ -1,0 +1,23 @@
+# Môi trường Python và file sinh khi chạy hoặc kiểm thử
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Cấu hình và kết quả chỉ dùng trên máy local
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.pfx
+*.log
+*.tmp
+artifacts/
+noel_qr.png
+Thumbs.db
+.DS_Store

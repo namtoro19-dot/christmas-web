@@ -69,6 +69,7 @@ export function mountExperience(canvas, status) {
     let elapsedSeconds = 0;
     let renderWidth = 0;
     let renderHeight = 0;
+    let renderCompact;
     let effects;
     let loadingEffects = false;
     let autoBloom = true;
@@ -208,25 +209,34 @@ export function mountExperience(canvas, status) {
     }
 
     function resize() {
-        if (!renderer || !canRender()) return;
+        if (!renderer || !canRender()) return false;
         const width = stage.clientWidth;
         const height = stage.clientHeight;
-        if (!width || !height) return;
+        if (!width || !height) return false;
         const compact = mobile.matches;
         const dpr = Math.min(window.devicePixelRatio, compact ? 1.25 : 1.5);
+        const sizeChanged = width !== renderWidth || height !== renderHeight || dpr !== renderer.getPixelRatio();
+        if (!sizeChanged && compact === renderCompact) return false;
+
+        renderCompact = compact;
         if (compact && !manualBloom && bloomToggle.checked) {
             bloomToggle.checked = false;
             releaseEffects();
         }
         snow.setDensity(compact);
-        if (width !== renderWidth || height !== renderHeight || dpr !== renderer.getPixelRatio()) {
+        if (sizeChanged) {
             renderer.setDrawingBufferSize(width, height, dpr);
-            cameraRig.resize(width / height, phase);
             effects?.resize();
+            cameraRig.resize(width / height, phase);
             renderWidth = width;
             renderHeight = height;
         }
-        draw();
+        return true;
+    }
+
+    function redrawAfterResize() {
+        // Khi đang chuyển động, vòng render vẽ ở khung kế tiếp.
+        if (resize() && reducedMotion.matches) draw();
     }
 
     function animate(time) {
@@ -252,8 +262,10 @@ export function mountExperience(canvas, status) {
     }
 
     function resume() {
+        if (!renderer) return;
         resize();
         syncRendering();
+        if (reducedMotion.matches) draw();
     }
 
     function releaseScene() {
@@ -378,9 +390,9 @@ export function mountExperience(canvas, status) {
                 syncRendering();
             }, { signal });
             document.addEventListener("visibilitychange", resume, { signal });
-            window.addEventListener("resize", resize, { signal });
-            mobile.addEventListener("change", resize, { signal });
-            observer = new ResizeObserver(resize);
+            window.addEventListener("resize", redrawAfterResize, { signal });
+            mobile.addEventListener("change", redrawAfterResize, { signal });
+            observer = new ResizeObserver(redrawAfterResize);
             observer.observe(stage);
             bloomToggle.addEventListener("change", () => {
                 manualBloom = true;
